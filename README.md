@@ -93,6 +93,8 @@ go run main.go serve
 
 > 不带子命令时默认执行 `serve`，`--port` / `--version` 等全局选项可直接使用。
 
+Basic Auth 的两个环境变量同时留空时允许公开访问，仅配置其中一项时服务拒绝启动。单次解析的上游请求共享 30 秒时限，每个上游响应解压后最多 16 MiB。HTTP 客户端断开时会取消对应的上游请求。解析失败时，API 返回固定提示以保护上游地址和凭据。
+
 ### 抖音原生详情后备（可选）
 
 抖音分享页未内嵌作品详情时，解析器会优先使用分享页下发的临时上下文，请求抖音官方 H5 详情接口。该路径不需要登录 Cookie；临时 token 仅在内存中按官方前端规则加密，不会记录或持久化。
@@ -105,6 +107,8 @@ go run main.go parse "抖音分享链接"
 ```
 
 该值是敏感凭据，请勿提交到仓库或使用他人的 Cookie。解析器不会调用第三方下载或解析服务。
+
+微博视频接口和西瓜视频页面默认尝试匿名请求。若上游要求登录，可分别设置 `PARSE_VIDEO_WEIBO_COOKIE` 和 `PARSE_VIDEO_XIGUA_COOKIE`，值为部署者自己的完整 Cookie 请求头。
 
 ### `parse` - 解析视频分享链接
 
@@ -170,6 +174,8 @@ go run main.go version
 | `--download, -d` | 下载解析到的媒体文件（视频、图集、封面、音乐） |
 | `--output-dir, -o` | 下载文件保存目录（默认 `.`，即当前目录） |
 
+CLI 下载先将媒体流写入输出目录的临时文件，完成后原子发布。已有同名文件会保留，并报告冲突。输出文件系统需支持硬链接。媒体请求和跳转仅使用本次解析结果中已有媒体地址的可注册域名，并沿用解析请求的公网地址检查和显式代理配置。单个文件下载时限为 10 分钟。
+
 ## parse 独有选项
 
 | 选项 | 说明 |
@@ -198,7 +204,9 @@ docker run -d -p 9090:9090 wujunwei928/parse-video -port 9090
 docker run -d -p 8080:8080 -e PARSE_VIDEO_USERNAME=basic_auth_username -e PARSE_VIDEO_PASSWORD=basic_auth_password wujunwei928/parse-video
  ```
 
-设置 HTTP 代理（所有解析请求通过代理发送）
+分享链接和解析过程中的跳转仅允许访问对应平台配置的上游域名。直连时，解析请求会拒绝私网、回环和其他特殊用途目标地址。
+
+设置 HTTP/HTTPS 代理后，解析请求通过显式配置的代理发送。只使用能拦截私网及其他特殊用途目标的受信任代理，代理故障时请求失败。
 ```bash
 # 无认证代理
 docker run -d -p 8080:8080 -e PARSE_VIDEO_PROXY=http://proxy.example.com:端口 wujunwei928/parse-video
@@ -242,6 +250,22 @@ curl 'http://127.0.0.1:8080/video/share/url/parse?url=视频分享链接' | jq
 | images.[index].url            | 图集图片地址              |
 | images.[index].live_photo_url | 图集图片 livePhoto 视频地址 |
 > 字段除了视频地址, 其他字段可能为空
+
+# 开发检查
+
+安装 pre-commit 后，在仓库根目录运行 `pre-commit install`。Gitleaks 在提交前检查暂存区，并对输出中的命中内容脱敏。
+
+`gosec` 和 `govulncheck` 在每次提交前扫描整个 Go 项目。任一安全检查失败都会阻止提交。也可以运行以下命令检查。
+
+```bash
+pre-commit run --all-files
+pre-commit run gosec --all-files
+pre-commit run govulncheck --all-files
+```
+
+构建和扫描使用 `go.mod` 声明的 Go 版本，Docker 构建也固定到该版本。首次运行会安装固定版本的扫描器，`govulncheck` 需要访问 Go 漏洞数据库。
+
+pre-commit 会安装固定版本的 `goimports`。如果它整理了 Go 文件，请检查改动并重新暂存后再提交。Go 源文件统一使用 LF 换行。
 
 # 依赖模块
 | 模块                                                                       | 作用               |
