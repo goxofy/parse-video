@@ -46,7 +46,7 @@ func (d douYin) fetchNativeH5VideoDetail(
 
 func newDouyinH5DetailFetcher(client *resty.Client) douyinH5DetailFetcher {
 	if client == nil {
-		client = newClient()
+		client = newClient(SourceDouYin)
 	}
 	return douyinH5DetailFetcher{
 		client:   client,

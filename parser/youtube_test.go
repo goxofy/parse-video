@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -130,12 +131,12 @@ func TestYouTubeRejectInvalidInput(t *testing.T) {
 		"https://youtu.be/aB0_-1234567",
 		"https://youtu.be/short",
 	} {
-		if _, err := y.parseShareUrl(input); err == nil || strings.Contains(err.Error(), "请求") {
+		if _, err := y.parseShareUrl(context.Background(), input); err == nil || strings.Contains(err.Error(), "请求") {
 			t.Errorf("应在请求前拒绝 %q，实际: %v", input, err)
 		}
 	}
 	for _, id := range []string{"", "short", "aB0_-12345+", "aB0_-123456&v=abc"} {
-		if _, err := y.parseVideoID(id); err == nil || !strings.Contains(err.Error(), "ID") {
+		if _, err := y.parseVideoID(context.Background(), id); err == nil || !strings.Contains(err.Error(), "ID") {
 			t.Errorf("应拒绝无效视频 ID %q，实际: %v", id, err)
 		}
 	}
@@ -199,7 +200,7 @@ https://manifest.googlevideo.com/v
 					t.Errorf("意外请求: %s", r.URL)
 				}
 			})}
-			info, err := y.parseShareUrl("https://youtube.com/shorts/" + youTubeTestID)
+			info, err := y.parseShareUrl(context.Background(), "https://youtube.com/shorts/"+youTubeTestID)
 			if tc.wantErr != "" {
 				if info != nil || err == nil || !strings.Contains(err.Error(), tc.wantErr) || strings.Contains(err.Error(), "secret") {
 					t.Fatalf("预期错误 %q，实际: %+v, %v", tc.wantErr, info, err)
@@ -232,7 +233,7 @@ func TestYouTubeShortsLive(t *testing.T) {
 		t.Cleanup(resetProxy)
 	}
 	// 记录真实请求结果，不输出带签名的播放地址。避免普通视频的 /shorts/ 别名误通过。
-	base := newClient().GetClient().Transport
+	base := newClient(SourceYouTube).GetClient().Transport
 	var reel, media bool
 	y := youTube{transport: youTubeLiveTransport(func(req *http.Request) (*http.Response, error) {
 		resp, err := base.RoundTrip(req)
@@ -254,7 +255,7 @@ func TestYouTubeShortsLive(t *testing.T) {
 		}
 		return resp, nil
 	})}
-	info, err := y.parseShareUrl("https://www.youtube.com/shorts/" + id)
+	info, err := y.parseShareUrl(context.Background(), "https://www.youtube.com/shorts/"+id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +283,7 @@ func TestYouTubePlayerErrors(t *testing.T) {
 				w.WriteHeader(tc.code)
 				fmt.Fprint(w, tc.body)
 			})
-			info, err := (youTube{transport: transport}).parseVideoID(youTubeTestID)
+			info, err := (youTube{transport: transport}).parseVideoID(context.Background(), youTubeTestID)
 			if info != nil || err == nil || !strings.Contains(err.Error(), tc.want) {
 				t.Errorf("应返回包含 %q 的错误，实际: %+v, %v", tc.want, info, err)
 			}

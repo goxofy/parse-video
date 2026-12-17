@@ -21,7 +21,7 @@ type youTube struct {
 	transport http.RoundTripper
 }
 
-func (y youTube) parseShareUrl(shareURL string) (*VideoParseInfo, error) {
+func (y youTube) parseShareUrl(ctx context.Context, shareURL string) (*VideoParseInfo, error) {
 	u, err := url.Parse(shareURL)
 	if err != nil {
 		return nil, fmt.Errorf("解析 YouTube 链接失败: %w", err)
@@ -37,14 +37,14 @@ func (y youTube) parseShareUrl(shareURL string) (*VideoParseInfo, error) {
 		if path == "/watch" {
 			id = u.Query().Get("v")
 		} else if strings.HasPrefix(path, "/shorts/") {
-			return y.parse(strings.TrimPrefix(path, "/shorts/"), true)
+			return y.parse(ctx, strings.TrimPrefix(path, "/shorts/"), true)
 		}
 	case "youtu.be", "www.youtu.be":
 		id = strings.TrimPrefix(path, "/")
 	default:
 		return nil, errors.New("不是 YouTube 视频链接")
 	}
-	return y.parseVideoID(id)
+	return y.parseVideoID(ctx, id)
 }
 
 type youTubeClient struct {
@@ -85,17 +85,17 @@ type youTubePlayerResponse struct {
 	} `json:"streamingData"`
 }
 
-func (y youTube) parseVideoID(id string) (*VideoParseInfo, error) {
-	return y.parse(id, false)
+func (y youTube) parseVideoID(ctx context.Context, id string) (*VideoParseInfo, error) {
+	return y.parse(ctx, id, false)
 }
 
-func (y youTube) parse(id string, shorts bool) (*VideoParseInfo, error) {
+func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParseInfo, error) {
 	if !youTubeIDPattern.MatchString(id) {
 		return nil, errors.New("无效的 YouTube 视频 ID")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+	ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 	defer cancel()
-	client := newClient().SetTimeout(10 * time.Second).SetResponseBodyLimit(4 << 20)
+	client := newClient(SourceYouTube).SetTimeout(10 * time.Second).SetResponseBodyLimit(4 << 20)
 	if y.transport != nil {
 		client.SetTransport(y.transport)
 	}

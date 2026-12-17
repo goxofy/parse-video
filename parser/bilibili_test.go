@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,12 +23,12 @@ func TestBiliBiliGetBvidFromB23ShortLink(t *testing.T) {
 		},
 		{
 			name:        "redirect response without location",
-			wantErrPart: "无法从b23.tv获取重定向链接",
+			wantErrPart: "无法从 b23.tv 获取重定向链接",
 		},
 		{
 			name:        "redirects to non Bilibili URL",
 			location:    "https://example.com/video/BV1xH8n6CEj1",
-			wantErrPart: "不是有效的B站视频链接",
+			wantErrPart: "outbound URL is not allowed",
 		},
 	}
 
@@ -59,7 +60,7 @@ func TestBiliBiliGetBvidFromB23ShortLink(t *testing.T) {
 				t.Fatalf("InitProxy() error = %v", err)
 			}
 
-			got, err := (biliBili{}).getBvidFromURL("http://b23.tv/gewigdZ")
+			got, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/gewigdZ")
 			if tt.wantErrPart != "" {
 				if err == nil {
 					t.Fatalf("getBvidFromURL() error = nil, want error containing %q", tt.wantErrPart)
@@ -94,11 +95,11 @@ func TestBiliBiliGetBvidFromURLTransportError(t *testing.T) {
 		t.Fatalf("InitProxy() error = %v", err)
 	}
 
-	_, err := (biliBili{}).getBvidFromURL("http://b23.tv/gewigdZ")
+	_, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/gewigdZ")
 	if err == nil {
 		t.Fatal("getBvidFromURL() error = nil, want transport error")
 	}
-	if !strings.Contains(err.Error(), "请求b23.tv短链失败") {
+	if !strings.Contains(err.Error(), "请求 b23.tv 短链失败") {
 		t.Errorf("getBvidFromURL() error = %q, want short-link request context", err)
 	}
 }
@@ -129,7 +130,7 @@ func TestBiliBiliGetBvidFromDirectURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := (biliBili{}).getBvidFromURL(tt.rawURL)
+			got, err := (biliBili{}).getBvidFromURL(context.Background(), tt.rawURL)
 			if (err != nil) != tt.wantErr {
 				t.Fatalf("getBvidFromURL() error = %v, wantErr %t", err, tt.wantErr)
 			}
