@@ -55,8 +55,15 @@ func TestPlatformsHandler(t *testing.T) {
 	if first["source"] != "acfun" {
 		t.Errorf("第一个平台应为 acfun（字母序），实际: %v", first["source"])
 	}
+	foundYouTube := false
 	for _, p := range data {
 		pm := p.(map[string]any)
+		if pm["source"] == "youtube" {
+			foundYouTube = true
+			if pm["name"] != "YouTube" || pm["url_parse"] != true || pm["id_parse"] != true {
+				t.Errorf("YouTube 平台信息不正确: %v", pm)
+			}
+		}
 		if pm["source"] == "douyin" {
 			if pm["id_parse"] != true {
 				t.Errorf("douyin 应支持 ID 解析")
@@ -67,6 +74,9 @@ func TestPlatformsHandler(t *testing.T) {
 				t.Errorf("kuaishou 不应支持 ID 解析")
 			}
 		}
+	}
+	if !foundYouTube {
+		t.Error("平台列表缺少 YouTube")
 	}
 }
 

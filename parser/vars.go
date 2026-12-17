@@ -25,6 +25,7 @@ const (
 	SourceRedBook      = "redbook"      // 小红书
 	SourceBiliBili     = "bilibili"     // 哔哩哔哩
 	SourceTwitter      = "twitter"      // X/Twitter
+	SourceYouTube      = "youtube"      // YouTube
 	SourceQQVideo      = "qqvideo"      // 腾讯视频
 	SourceCCTV         = "cctv"         // 央视网
 	SourceSohu         = "sohu"         // 搜狐视频
@@ -208,6 +209,11 @@ var videoSourceInfoMapping = map[string]videoSourceInfo{
 		},
 		VideoShareUrlParser: twitter{},
 		VideoIdParser:       twitter{},
+	},
+	SourceYouTube: {
+		VideoShareUrlDomain: []string{"youtube.com", "youtu.be"},
+		VideoShareUrlParser: youTube{},
+		VideoIdParser:       youTube{},
 	},
 	SourceQQVideo: {
 		VideoShareUrlDomain: []string{

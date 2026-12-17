@@ -43,7 +43,8 @@ source_commit: ac2a71f
 
 | 文件/函数 | 职责 | 相关流程 | 修改风险 |
 |---|---|---|---|
-| `parser/vars.go:videoSourceInfoMapping` | 27 个平台映射表 | 所有解析 | 高 |
+| `parser/vars.go:videoSourceInfoMapping` | 平台映射表 | 所有解析 | 高 |
+| `parser/youtube.go:parse`、`parser/youtube_media.go:probeYouTubeHLS` | YouTube 官方移动播放器，优先合并 MP4，不可读时尝试 HLS 分片；设置 `YOUTUBE_TEST_SHORTS_ID` 运行 `TestYouTubeShortsLive` 实测 | 普通视频、Shorts、短链接和视频 ID 解析 | 中 |
 | `parser/parser.go:ParseVideoShareUrl` | URL 域名匹配→平台路由 | 分享链接解析 | 高 |
 | `parser/parser.go:ParseVideoId` | 平台+ID→解析路由 | ID 解析 | 高 |
 | `parser/parser.go:BatchParseVideoId` | 批量并发解析 | 批量解析 | 中 |
