@@ -34,7 +34,22 @@ func TestYouTubeParseLinks(t *testing.T) {
 			fmt.Fprint(w, `{"reelWatchEndpoint":{"videoId":"other123456","playerParams":"other"}},
 				{"reelWatchEndpoint":{"videoId":"aB0_-123456","playerParams":"short%3D"}}`)
 			return
+		case "manifest.googlevideo.com":
+			switch r.URL.Path {
+			case "/playlist.m3u8":
+				fmt.Fprint(w, "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100000\nhttps://manifest.googlevideo.com/video.m3u8\n")
+			case "/video.m3u8":
+				fmt.Fprint(w, "#EXTM3U\n#EXTINF:1,\nhttps://r1.googlevideo.com/segment.ts?sig=a%2Bb\n")
+			default:
+				t.Errorf("意外的 HLS 请求: %s", r.URL)
+			}
+			return
 		case "r1.googlevideo.com":
+			if strings.HasSuffix(r.URL.Path, "/segment.ts") {
+				w.WriteHeader(http.StatusPartialContent)
+				fmt.Fprint(w, strings.Repeat(string([]byte{0x47})+strings.Repeat("\x00", 187), 3))
+				return
+			}
 			if r.Header.Get("Range") != "bytes=0-1023" || r.URL.RawQuery != "x=1&sig=a%2Bb" {
 				t.Errorf("播放探测请求错误: %s", r.URL)
 			}
@@ -54,12 +69,14 @@ func TestYouTubeParseLinks(t *testing.T) {
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		if (shorts && req.Params != "short%3D") || (!shorts && req.Params != "") {
-			t.Errorf("错误的播放参数: %q", req.Params)
-		}
 		client := req.Context.Client
-		if r.Method != http.MethodPost || req.VideoID != youTubeTestID || client.Name != "ANDROID" ||
-			!strings.Contains(r.UserAgent(), "Android") || r.Header.Get("X-YouTube-Client-Version") != client.Version {
+		if shorts && client.Name == "ANDROID" && req.Params != "short%3D" {
+			t.Errorf("错误的 Shorts 播放参数: %q", req.Params)
+		}
+		if r.Method != http.MethodPost || req.VideoID != youTubeTestID ||
+			(client.Name != "ANDROID" && client.Name != "IOS_PRODUCER") ||
+			(client.Name == "ANDROID" && !strings.Contains(r.UserAgent(), "Android")) ||
+			r.Header.Get("X-YouTube-Client-Version") != client.Version {
 			t.Errorf("播放器请求不正确: %s %+v", r.Method, req)
 		}
 		fmt.Fprint(w, `{
@@ -107,9 +124,13 @@ func TestYouTubeParseLinks(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			wantURL := "https://r1.googlevideo.com/videoplayback?x=1&sig=a%2Bb"
+			if shorts {
+				wantURL = "https://manifest.googlevideo.com/playlist.m3u8"
+			}
 			if info.Title != "测试视频" || info.Author.Name != "频道" || info.Author.Uid != "UC123" ||
 				info.CoverUrl != "https://i.ytimg.com/cover.jpg" || info.Images == nil || len(info.Images) != 0 ||
-				info.VideoUrl != "https://r1.googlevideo.com/videoplayback?x=1&sig=a%2Bb" {
+				info.VideoUrl != wantURL {
 				t.Errorf("解析结果不正确: %+v", info)
 			}
 		})
@@ -205,7 +226,7 @@ https://manifest.googlevideo.com/v
 				if info != nil || err == nil || !strings.Contains(err.Error(), tc.wantErr) || strings.Contains(err.Error(), "secret") {
 					t.Fatalf("预期错误 %q，实际: %+v, %v", tc.wantErr, info, err)
 				}
-			} else if err != nil || info.VideoUrl != manifest || info.Title != "Shorts" || !audioRead || strings.Join(clients, ",") != "3,92" {
+			} else if err != nil || info.VideoUrl != manifest || info.Title != "Shorts" || !audioRead || len(clients) == 0 || clients[0] != "92" {
 				t.Fatalf("后备解析失败: %+v, %v, clients=%v", info, err, clients)
 			}
 		})

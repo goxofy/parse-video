@@ -114,7 +114,7 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 		}
 	}
 
-	// Android 优先获取音视频合一的 MP4。仅有分离轨道时，向 iOS 播放器请求 HLS 清单。
+	// Shorts 优先获取多档 HLS 清单；普通视频优先获取音视频合一的 MP4。
 	clients := []youTubeClient{
 		{
 			Number: "3", Name: "ANDROID", Version: "20.10.38",
@@ -126,9 +126,13 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 			DeviceMake: "Apple", DeviceModel: "iPhone16,2", OSName: "iPhone", OSVersion: "18.3.2.22D82",
 		},
 	}
+	if shorts {
+		clients[0], clients[1] = clients[1], clients[0]
+	}
 	media := *client.GetClient()
 	media.CheckRedirect = youTubeMediaRedirect
 	var mediaErr error
+	var fallback *VideoParseInfo
 	for _, c := range clients {
 		var body struct {
 			VideoID string `json:"videoId"`
@@ -159,7 +163,8 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 			return nil, fmt.Errorf("解析 YouTube 播放器响应失败: %w", err)
 		}
 		if status := player.PlayabilityStatus; status.Status != "OK" {
-			return nil, fmt.Errorf("YouTube 视频不可播放 (%s): %s", status.Status, status.Reason)
+			mediaErr = errors.Join(mediaErr, fmt.Errorf("播放器 %s 不可用 (%s): %s", c.Name, status.Status, status.Reason))
+			continue
 		}
 		if player.VideoDetails.VideoID != id {
 			return nil, errors.New("YouTube 播放器返回的视频 ID 不匹配")
@@ -167,9 +172,14 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 		if mp4 := player.mp4URL(); mp4 != "" {
 			err := probeYouTubeMP4(ctx, &media, mp4)
 			if err == nil {
-				return player.videoInfo(mp4), nil
+				if !shorts {
+					return player.videoInfo(mp4), nil
+				}
+				// Shorts 的合并 MP4 通常只有 360p；保留它作为 HLS 失败时的回退。
+				fallback = player.videoInfo(mp4)
+			} else {
+				mediaErr = errors.Join(mediaErr, fmt.Errorf("MP4: %w", err))
 			}
-			mediaErr = errors.Join(mediaErr, fmt.Errorf("MP4: %w", err))
 		}
 		if hls := player.StreamingData.HLSManifestURL; validYouTubeMediaURL(hls) {
 			err := probeYouTubeHLS(ctx, &media, hls)
@@ -178,6 +188,9 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 			}
 			mediaErr = errors.Join(mediaErr, fmt.Errorf("HLS: %w", err))
 		}
+	}
+	if fallback != nil {
+		return fallback, nil
 	}
 	if mediaErr != nil {
 		return nil, fmt.Errorf("YouTube 媒体不可读，请检查解析和播放端的网络出口及访问权限: %w", mediaErr)
