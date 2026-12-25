@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/go-resty/resty/v2"
@@ -19,12 +20,16 @@ const UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 
 type biliBili struct{}
 
 func (b biliBili) parseShareUrl(ctx context.Context, shareUrl string) (*VideoParseInfo, error) {
-	bvid, err := b.getBvidFromURL(ctx, shareUrl)
+	videoID, err := b.getVideoIDFromURL(ctx, shareUrl)
 	if err != nil {
-		return nil, fmt.Errorf("无法提取BVID: %w", err)
+		return nil, fmt.Errorf("无法提取B站视频ID: %w", err)
 	}
-	viewAPIURL := fmt.Sprintf("https://api.bilibili.com/x/web-interface/view?bvid=%s", bvid)
-	viewRespBytes, err := b.sendBiliRequest(ctx, viewAPIURL)
+	queryName, queryValue, err := biliVideoIDQuery(videoID)
+	if err != nil {
+		return nil, err
+	}
+	viewQuery := url.Values{queryName: []string{queryValue}}
+	viewRespBytes, err := b.sendBiliRequest(ctx, "https://api.bilibili.com/x/web-interface/view?"+viewQuery.Encode())
 	if err != nil {
 		return nil, fmt.Errorf("请求视频信息API失败: %w", err)
 	}
@@ -38,12 +43,22 @@ func (b biliBili) parseShareUrl(ctx context.Context, shareUrl string) (*VideoPar
 	if len(viewResp.Data.Pages) == 0 {
 		return nil, fmt.Errorf("视频没有可用的分页数据")
 	}
-	firstPageCID := viewResp.Data.Pages[0].Cid
+	pageNumber := biliPageNumber(shareUrl)
+	if pageNumber > len(viewResp.Data.Pages) {
+		return nil, fmt.Errorf("视频分 P %d 不存在", pageNumber)
+	}
+	pageCID := viewResp.Data.Pages[pageNumber-1].Cid
 
-	playAPIURL := fmt.Sprintf(
-		"https://api.bilibili.com/x/player/playurl?otype=json&fnver=0&fnval=0&qn=80&bvid=%s&cid=%d&platform=html5",
-		bvid, firstPageCID,
-	)
+	playQuery := url.Values{
+		"otype":    {"json"},
+		"fnver":    {"0"},
+		"fnval":    {"0"},
+		"qn":       {"80"},
+		queryName:  {queryValue},
+		"cid":      {strconv.Itoa(pageCID)},
+		"platform": {"html5"},
+	}
+	playAPIURL := "https://api.bilibili.com/x/player/playurl?" + playQuery.Encode()
 
 	playRespBytes, err := b.sendBiliRequest(ctx, playAPIURL)
 	if err != nil {
@@ -116,7 +131,7 @@ type biliPlayURLResponse struct {
 	} `json:"data"`
 }
 
-func (b biliBili) getBvidFromURL(ctx context.Context, rawURL string) (string, error) {
+func (b biliBili) getVideoIDFromURL(ctx context.Context, rawURL string) (string, error) {
 	parsedURL, err := url.Parse(rawURL)
 	if err != nil {
 		return "", fmt.Errorf("URL格式无效")
@@ -145,17 +160,62 @@ func (b biliBili) getBvidFromURL(ctx context.Context, rawURL string) (string, er
 		}
 	}
 
-	if hostMatches(httpHostname(parsedURL), "bilibili.com") {
-		parts := strings.Split(strings.Trim(parsedURL.Path, "/"), "/")
-		// B站短链可能跳转到 /zh-Hans/video/BV... 等带语言前缀的路径。
-		for i := 0; i+1 < len(parts); i++ {
-			if parts[i] == "video" && strings.HasPrefix(parts[i+1], "BV") {
-				return parts[i+1], nil
-			}
+	if !hostMatches(httpHostname(parsedURL), "bilibili.com") {
+		return "", errors.New("不是有效的B站视频链接")
+	}
+
+	query := parsedURL.Query()
+	for _, name := range []string{"bvid", "aid"} {
+		if value := query.Get(name); value != "" {
+			return normalizeBiliVideoID(name + value)
 		}
 	}
 
-	return "", fmt.Errorf("不是有效的B站视频链接")
+	parts := strings.Split(strings.Trim(parsedURL.Path, "/"), "/")
+	for i := 0; i < len(parts); i++ {
+		if parts[i] == "video" && i+1 < len(parts) {
+			return normalizeBiliVideoID(parts[i+1])
+		}
+	}
+	if len(parts) == 1 {
+		return normalizeBiliVideoID(parts[0])
+	}
+	return "", errors.New("不是有效的B站视频链接")
+}
+
+func normalizeBiliVideoID(raw string) (string, error) {
+	if strings.HasPrefix(raw, "BV") && len(raw) > 2 {
+		return raw, nil
+	}
+	if strings.HasPrefix(strings.ToLower(raw), "av") {
+		aid := raw[2:]
+		if _, err := strconv.ParseUint(aid, 10, 64); err == nil {
+			return "av" + aid, nil
+		}
+	}
+	return "", errors.New("不是有效的B站视频ID")
+}
+
+func biliVideoIDQuery(videoID string) (string, string, error) {
+	if strings.HasPrefix(videoID, "BV") {
+		return "bvid", videoID, nil
+	}
+	if strings.HasPrefix(videoID, "av") {
+		return "aid", strings.TrimPrefix(videoID, "av"), nil
+	}
+	return "", "", errors.New("不是有效的B站视频ID")
+}
+
+func biliPageNumber(rawURL string) int {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return 1
+	}
+	page, err := strconv.Atoi(parsed.Query().Get("p"))
+	if err != nil || page < 1 {
+		return 1
+	}
+	return page
 }
 
 func (b biliBili) sendBiliRequest(ctx context.Context, apiURL string) ([]byte, error) {

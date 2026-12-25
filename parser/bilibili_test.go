@@ -60,21 +60,21 @@ func TestBiliBiliGetBvidFromB23ShortLink(t *testing.T) {
 				t.Fatalf("InitProxy() error = %v", err)
 			}
 
-			got, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/gewigdZ")
+			got, err := (biliBili{}).getVideoIDFromURL(context.Background(), "http://b23.tv/gewigdZ")
 			if tt.wantErrPart != "" {
 				if err == nil {
-					t.Fatalf("getBvidFromURL() error = nil, want error containing %q", tt.wantErrPart)
+					t.Fatalf("getVideoIDFromURL() error = nil, want error containing %q", tt.wantErrPart)
 				}
 				if !strings.Contains(err.Error(), tt.wantErrPart) {
-					t.Errorf("getBvidFromURL() error = %q, want substring %q", err, tt.wantErrPart)
+					t.Errorf("getVideoIDFromURL() error = %q, want substring %q", err, tt.wantErrPart)
 				}
 				return
 			}
 			if err != nil {
-				t.Fatalf("getBvidFromURL() error = %v", err)
+				t.Fatalf("getVideoIDFromURL() error = %v", err)
 			}
 			if got != tt.wantBVID {
-				t.Errorf("getBvidFromURL() = %q, want %q", got, tt.wantBVID)
+				t.Errorf("getVideoIDFromURL() = %q, want %q", got, tt.wantBVID)
 			}
 			if got := requestCount.Load(); got != 1 {
 				t.Errorf("proxy request count = %d, want 1", got)
@@ -95,12 +95,12 @@ func TestBiliBiliGetBvidFromURLTransportError(t *testing.T) {
 		t.Fatalf("InitProxy() error = %v", err)
 	}
 
-	_, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/gewigdZ")
+	_, err := (biliBili{}).getVideoIDFromURL(context.Background(), "http://b23.tv/gewigdZ")
 	if err == nil {
-		t.Fatal("getBvidFromURL() error = nil, want transport error")
+		t.Fatal("getVideoIDFromURL() error = nil, want transport error")
 	}
 	if !strings.Contains(err.Error(), "请求 b23.tv 短链失败") {
-		t.Errorf("getBvidFromURL() error = %q, want short-link request context", err)
+		t.Errorf("getVideoIDFromURL() error = %q, want short-link request context", err)
 	}
 }
 
@@ -127,6 +127,16 @@ func TestBiliBiliGetBvidFromDirectURL(t *testing.T) {
 			wantBVID: "BV1WzSuz3E7y",
 		},
 		{
+			name:     "legacy AV URL",
+			rawURL:   "https://www.bilibili.com/video/av170001",
+			wantBVID: "av170001",
+		},
+		{
+			name:     "mobile video URL",
+			rawURL:   "https://m.bilibili.com/video/BV1WzSuz3E7y",
+			wantBVID: "BV1WzSuz3E7y",
+		},
+		{
 			name:    "non video URL",
 			rawURL:  "https://www.bilibili.com/read/cv123",
 			wantErr: true,
@@ -135,12 +145,12 @@ func TestBiliBiliGetBvidFromDirectURL(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := (biliBili{}).getBvidFromURL(context.Background(), tt.rawURL)
+			got, err := (biliBili{}).getVideoIDFromURL(context.Background(), tt.rawURL)
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("getBvidFromURL() error = %v, wantErr %t", err, tt.wantErr)
+				t.Fatalf("getVideoIDFromURL() error = %v, wantErr %t", err, tt.wantErr)
 			}
 			if got != tt.wantBVID {
-				t.Errorf("getBvidFromURL() = %q, want %q", got, tt.wantBVID)
+				t.Errorf("getVideoIDFromURL() = %q, want %q", got, tt.wantBVID)
 			}
 		})
 	}

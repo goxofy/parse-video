@@ -43,10 +43,10 @@ func TestBilibiliShortLinkRedirects(t *testing.T) {
 	if err := InitProxy(proxy.URL); err != nil {
 		t.Fatal(err)
 	}
-	if id, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/share"); id != "BV1xx411c7mD" || err != nil {
+	if id, err := (biliBili{}).getVideoIDFromURL(context.Background(), "http://b23.tv/share"); id != "BV1xx411c7mD" || err != nil {
 		t.Fatalf("unexpected short-link result %q, %v", id, err)
 	}
-	if _, err := (biliBili{}).getBvidFromURL(context.Background(), "http://b23.tv/loop"); err == nil || loopHits.Load() != maxRedirects {
+	if _, err := (biliBili{}).getVideoIDFromURL(context.Background(), "http://b23.tv/loop"); err == nil || loopHits.Load() != maxRedirects {
 		t.Fatalf("loop got %d requests, error %v", loopHits.Load(), err)
 	}
 }
