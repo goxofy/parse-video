@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"time"
 )
+
+const youTubePlayerAPIURL = "https://youtubei.googleapis.com/youtubei/v1/player"
 
 var (
 	youTubeIDPattern   = regexp.MustCompile(`^[a-zA-Z0-9_-]{11}$`)
@@ -30,14 +33,21 @@ func (y youTube) parseShareUrl(ctx context.Context, shareURL string) (*VideoPars
 		return nil, errors.New("无效的 YouTube 链接")
 	}
 
+	var id string
 	path := strings.TrimSuffix(u.Path, "/")
 	switch strings.ToLower(u.Hostname()) {
 	case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
-		if strings.HasPrefix(path, "/shorts/") {
+		if path == "/watch" {
+			id = u.Query().Get("v")
+		} else if strings.HasPrefix(path, "/shorts/") {
 			return y.parse(ctx, strings.TrimPrefix(path, "/shorts/"), true)
 		}
+	case "youtu.be", "www.youtu.be":
+		id = strings.TrimPrefix(path, "/")
+	default:
+		return nil, errors.New("不是 YouTube 视频链接")
 	}
-	return nil, errors.New("当前仅支持 YouTube Shorts 分享链接")
+	return y.parseVideoID(ctx, id)
 }
 
 type youTubeClient struct {
@@ -95,8 +105,11 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 	var params string
 	if shorts {
 		// 同一页面可能包含多个推荐视频，不能借用其他作品的播放参数。
-		page, err := client.R().SetContext(ctx).SetHeader(HttpHeaderUserAgent, DefaultUserAgent).
+		// 页面探测只是增强信息，不能让 m.youtube.com 的网络故障阻断 player 请求。
+		pageCtx, pageCancel := context.WithTimeout(ctx, 5*time.Second)
+		page, err := client.R().SetContext(pageCtx).SetHeader(HttpHeaderUserAgent, DefaultUserAgent).
 			Get("https://m.youtube.com/shorts/" + id)
+		pageCancel()
 		if err == nil && page.StatusCode() == http.StatusOK {
 			for _, match := range youTubeReelPattern.FindAllSubmatch(page.Body(), -1) {
 				if string(match[1]) == id {
@@ -126,6 +139,7 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 	media := *client.GetClient()
 	media.CheckRedirect = youTubeMediaRedirect
 	var mediaErr error
+	var fallbackHLS *VideoParseInfo
 	var fallback *VideoParseInfo
 	for _, c := range clients {
 		var body struct {
@@ -145,7 +159,7 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 			SetHeader("X-YouTube-Client-Name", c.Number).
 			SetHeader("X-YouTube-Client-Version", c.Version).
 			SetQueryParam("prettyPrint", "false").
-			SetBody(body).Post("https://www.youtube.com/youtubei/v1/player")
+			SetBody(body).Post(youTubePlayerAPIURL)
 		if err != nil {
 			mediaErr = errors.Join(mediaErr, fmt.Errorf("请求播放器 %s 失败: %w", c.Name, err))
 			continue
@@ -184,8 +198,14 @@ func (y youTube) parse(ctx context.Context, id string, shorts bool) (*VideoParse
 			if err == nil {
 				return player.videoInfo(hls), nil
 			}
+			if canUseYouTubeMediaFallback(err) && fallbackHLS == nil {
+				fallbackHLS = player.videoInfo(hls)
+			}
 			mediaErr = errors.Join(mediaErr, fmt.Errorf("HLS: %w", err))
 		}
+	}
+	if fallbackHLS != nil {
+		return fallbackHLS, nil
 	}
 	if fallback != nil {
 		return fallback, nil
@@ -221,6 +241,14 @@ func (p *youTubePlayerResponse) videoInfo(videoURL string) *VideoParseInfo {
 		}
 	}
 	return info
+}
+
+func canUseYouTubeMediaFallback(err error) bool {
+	if errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+	var networkErr net.Error
+	return errors.As(err, &networkErr) && networkErr.Timeout()
 }
 
 func validYouTubeMediaURL(raw string) bool {

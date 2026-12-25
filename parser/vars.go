@@ -8,7 +8,7 @@ const (
 	SourceWeiBo    = "weibo"    // 微博
 	SourceBiliBili = "bilibili" // 哔哩哔哩
 	SourceTwitter  = "twitter"  // X/Twitter
-	SourceYouTube  = "youtube"  // YouTube Shorts
+	SourceYouTube  = "youtube"  // YouTube
 )
 
 // http 相关
@@ -86,8 +86,9 @@ var videoSourceInfoMapping = map[string]videoSourceInfo{
 		VideoIdParser:       twitter{},
 	},
 	SourceYouTube: {
-		VideoShareUrlDomain: []string{"youtube.com"},
+		VideoShareUrlDomain: []string{"youtube.com", "youtu.be"},
 		VideoShareUrlParser: youTube{},
+		VideoIdParser:       youTube{},
 	},
 }
 

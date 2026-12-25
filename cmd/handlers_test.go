@@ -63,7 +63,7 @@ func TestPlatformsHandler(t *testing.T) {
 		pm := p.(map[string]any)
 		if pm["source"] == "youtube" {
 			foundYouTube = true
-			if pm["name"] != "YouTube Shorts" || pm["url_parse"] != true || pm["id_parse"] != false {
+			if pm["name"] != "YouTube" || pm["url_parse"] != true || pm["id_parse"] != true {
 				t.Errorf("YouTube 平台信息不正确: %v", pm)
 			}
 		}

@@ -44,7 +44,7 @@ source_commit: ac2a71f
 | 文件/函数 | 职责 | 相关流程 | 修改风险 |
 |---|---|---|---|
 | `parser/vars.go:videoSourceInfoMapping` | 平台映射表 | 所有解析 | 高 |
-| `parser/youtube.go:youTube.parse`、`parser/youtube_media.go:probeYouTubeHLS` | 仅解析 YouTube Shorts 分享链接，优先返回 HLS 并探测媒体分片 | YouTube Shorts 分享链接 | 中 |
+| `parser/youtube.go:youTube.parse`、`parser/youtube_media.go:probeYouTubeHLS` | 解析 YouTube 普通视频和 Shorts；普通视频优先 MP4，Shorts 优先 HLS 并探测媒体分片 | YouTube 分享链接和视频 ID | 中 |
 | `parser/parser.go:ParseVideoShareUrl` | URL 域名匹配→平台路由 | 分享链接解析 | 高 |
 | `parser/parser.go:ParseVideoId` | 平台+ID→解析路由 | ID 解析 | 高 |
 | `parser/parser.go:BatchParseVideoId` | 批量并发解析 | 批量解析 | 中 |

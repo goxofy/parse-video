@@ -27,7 +27,7 @@ var platformNames = map[string]string{
 	"douyin":   "抖音",
 	"twitter":  "X/Twitter",
 	"weibo":    "微博",
-	"youtube":  "YouTube Shorts",
+	"youtube":  "YouTube",
 }
 
 type platformInfo struct {

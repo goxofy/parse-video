@@ -9,7 +9,7 @@ confidence: high
 
 ## 项目一句话定位
 
-Go 语言实现的视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter，提供 CLI、HTTP API 和 Go 库三种使用方式。
+Go 语言实现的视频解析工具，支持抖音、哔哩哔哩、微博、YouTube（普通视频和 Shorts）和 X/Twitter，提供 CLI、HTTP API 和 Go 库三种使用方式。
 
 证据来源：`README.md`、`go.mod:module`
 
@@ -43,7 +43,7 @@ Go 语言实现的视频解析工具，支持抖音、哔哩哔哩、微博、Yo
 ## MVP 边界
 
 **做什么**：
-- 解析抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter 分享链接
+- 解析抖音、哔哩哔哩、微博、YouTube 普通视频/Shorts 和 X/Twitter 分享链接
 - 返回视频直链和基础作者/标题/封面信息
 - HTTP API + CLI + Go 库三种使用形态
 

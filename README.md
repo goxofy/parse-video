@@ -21,10 +21,10 @@ Golang 视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Short
 | 抖音 | ✔ | ✔ |
 | 哔哩哔哩 | ✔ | — |
 | 微博 | ✔ | ✔ |
-| YouTube Shorts | ✔ | — |
+| YouTube（普通视频、Shorts） | ✔ | ✔ |
 | X/Twitter | ✔ | ✔ |
 
-YouTube 仅支持 `youtube.com/shorts/<video_id>` 分享链接；普通 YouTube 视频、`watch`、`youtu.be` 和 YouTube 视频 ID 均不支持。YouTube 播放地址由上游签发且有时效，解析和播放最好使用同一网络出口。
+YouTube 支持 `youtube.com/watch?v=...`、`youtube.com/shorts/...`、`youtu.be/...` 和视频 ID。普通视频和 Shorts 的播放地址由上游签发且有时效，解析和播放最好使用同一网络出口。
 
 # 安装
 ```go

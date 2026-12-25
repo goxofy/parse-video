@@ -70,6 +70,9 @@ func TestYouTubeParseLinks(t *testing.T) {
 			return
 		}
 		client := req.Context.Client
+		if r.URL.Hostname() != "youtubei.googleapis.com" {
+			t.Errorf("播放器请求 host = %q, want youtubei.googleapis.com", r.URL.Hostname())
+		}
 		if shorts && client.Name == "ANDROID" && req.Params != "short%3D" {
 			t.Errorf("错误的 Shorts 播放参数: %q", req.Params)
 		}
@@ -95,17 +98,22 @@ func TestYouTubeParseLinks(t *testing.T) {
 	original := videoSourceInfoMapping[SourceYouTube]
 	entry := original
 	share, ok := entry.VideoShareUrlParser.(youTube)
-	if !ok || entry.VideoIdParser != nil {
-		t.Fatal("YouTube Shorts 分享链接解析器注册不正确")
+	byID, idOK := entry.VideoIdParser.(youTube)
+	if !ok || !idOK {
+		t.Fatal("YouTube 分享链接或 ID 解析器未注册")
 	}
-	share.transport = transport
-	entry.VideoShareUrlParser = share
+	share.transport, byID.transport = transport, transport
+	entry.VideoShareUrlParser, entry.VideoIdParser = share, byID
 	videoSourceInfoMapping[SourceYouTube] = entry
 	t.Cleanup(func() { videoSourceInfoMapping[SourceYouTube] = original })
 
 	for _, input := range []string{
+		"https://youtube.com/watch?v=aB0_-123456",
+		"https://www.youtube.com/watch?list=abc&v=aB0_-123456&t=42",
 		"https://m.youtube.com/shorts/aB0_-123456/?si=demo",
 		"分享 https://www.youtube.com/shorts/aB0_-123456 复制打开",
+		"https://youtu.be/aB0_-123456?si=demo&t=2",
+		youTubeTestID,
 	} {
 		t.Run(input, func(t *testing.T) {
 			shorts = strings.Contains(input, "/shorts/")
