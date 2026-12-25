@@ -33,7 +33,6 @@ var upstreamDomains = map[string][]string{
 	SourceQQVideo:     {"vv.video.qq.com"},
 	SourceSohu:        {"api.tv.sohu.com"},
 	SourceCCTV:        {"vdn.apps.cntv.cn"},
-	SourceYouTube:     {"googlevideo.com"},
 }
 
 func httpHostname(target *url.URL) string {

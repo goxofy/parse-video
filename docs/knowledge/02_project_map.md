@@ -51,7 +51,6 @@ source_commit: ac2a71f
 |---|---|---|---|---|---|
 | 解析路由 | `parser/parser.go` | URL 域名匹配 → 平台分发 | `cmd/handlers.go`、`cmd/parse.go` | 高 | `parser/parser.go` |
 | 平台映射表 | `parser/vars.go` | 定义平台常量、接口、数据结构 | 所有解析器 | 高 | `parser/vars.go` |
-| YouTube 解析器 | `parser/youtube.go`、`parser/youtube_media.go` | 从 watch、Shorts、youtu.be 提取 ID；Shorts 使用该视频的 `playerParams` 并优先返回经过分片验证的多档 HLS，普通视频优先返回合并 MP4 | 分享链接和 ID 解析 | 中 | `parser/youtube.go:parse`、`parser/youtube_media.go:probeYouTubeHLS` |
 | URL 提取 | `utils/utils.go` | 正则提取字符串中的 URL | `parser/parser.go` | 中 | `utils/utils.go:RegexpMatchUrlFromString` |
 | HTTP 中间件 | `cmd/middleware.go` | Recovery/CORS/日志/限流/BasicAuth | `cmd/serve.go` | 中 | `cmd/serve.go:43-47` |
 | API Handler | `cmd/handlers.go` | v1 + legacy API 路由处理 | `cmd/serve.go` | 中 | `cmd/handlers.go` |

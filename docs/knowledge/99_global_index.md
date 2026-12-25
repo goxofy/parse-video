@@ -44,7 +44,6 @@ source_commit: ac2a71f
 | 文件/函数 | 职责 | 相关流程 | 修改风险 |
 |---|---|---|---|
 | `parser/vars.go:videoSourceInfoMapping` | 平台映射表 | 所有解析 | 高 |
-| `parser/youtube.go:parse`、`parser/youtube_media.go:probeYouTubeHLS` | YouTube 官方移动播放器；Shorts 优先返回经过视频/音频分片验证的多档 HLS，普通视频优先合并 MP4；设置 `YOUTUBE_TEST_SHORTS_ID` 运行 `TestYouTubeShortsLive` 实测 | 普通视频、Shorts、短链接和视频 ID 解析 | 中 |
 | `parser/parser.go:ParseVideoShareUrl` | URL 域名匹配→平台路由 | 分享链接解析 | 高 |
 | `parser/redbook.go:parseNoteInfoFromHtml` | 小红书笔记页数据提取（必须移动端 UA，双结构兼容；视频流优先 h265 无水印，回退 h264 带烧录水印流） | 小红书分享链接解析 | 高 |
 | `parser/parser.go:ParseVideoId` | 平台+ID→解析路由 | ID 解析 | 高 |

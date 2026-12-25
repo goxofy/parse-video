@@ -48,7 +48,6 @@ var platformNames = map[string]string{
 	"weishi":       "微视",
 	"xigua":        "西瓜视频",
 	"xinpianchang": "新片场",
-	"youtube":      "YouTube",
 	"zuiyou":       "最右",
 }
 
