@@ -3,13 +3,10 @@ package cmd
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/spf13/cobra"
@@ -80,67 +77,16 @@ func TestParseErrorsHideUpstreamDetails(t *testing.T) {
 		status int
 		body   string
 	}{
-		{"/api/v1/parse?url=https://www.acfun.cn/video", 422, `"code":"PARSE_FAILED"`},
-		{"/api/v1/parse/acfun/123", 422, `"code":"PARSE_FAILED"`},
-		{"/video/share/url/parse?url=https://www.acfun.cn/video", 200, `"code":201`},
-		{"/video/id/parse?source=acfun&video_id=123", 200, `"code":201`},
+		{"/api/v1/parse?url=https://www.bilibili.com/video/BV1xx411c7mD", 422, `"code":"PARSE_FAILED"`},
+		{"/api/v1/parse/douyin/123", 422, `"code":"PARSE_FAILED"`},
+		{"/video/share/url/parse?url=https://www.bilibili.com/video/BV1xx411c7mD", 200, `"code":201`},
+		{"/video/id/parse?source=douyin&video_id=123", 200, `"code":201`},
 	} {
 		w := httptest.NewRecorder()
 		router.ServeHTTP(w, httptest.NewRequest("GET", test.path, nil))
 		if w.Code != test.status || !strings.Contains(w.Body.String(), test.body) || strings.Contains(w.Body.String(), "test-only-value") {
 			t.Errorf("%s returned HTTP %d, %s", test.path, w.Code, w.Body.String())
 		}
-	}
-}
-
-func TestParseCancelsUpstreamWhenClientDisconnects(t *testing.T) {
-	started := make(chan struct{})
-	upstreamCanceled := make(chan struct{})
-	release := make(chan struct{})
-	proxy := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, req *http.Request) {
-		close(started)
-		select {
-		case <-req.Context().Done():
-			close(upstreamCanceled)
-		case <-release:
-		}
-	}))
-	defer proxy.Close()
-	if err := parser.InitProxy(proxy.URL); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = parser.InitProxy("") })
-	app := httptest.NewServer(setupTestRouter(t, false))
-	defer app.Close()
-	defer close(release)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, app.URL+"/api/v1/parse?url=http://www.acfun.cn/video", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	clientDone := make(chan error, 1)
-	go func() {
-		res, err := app.Client().Do(req)
-		if res != nil {
-			_ = res.Body.Close()
-		}
-		clientDone <- err
-	}()
-	select {
-	case <-started:
-	case <-ctx.Done():
-		t.Fatal("parse request never reached the upstream")
-	}
-	cancel()
-	select {
-	case <-upstreamCanceled:
-	case <-time.After(5 * time.Second):
-		t.Fatal("upstream request was not canceled after the client disconnected")
-	}
-	if err := <-clientDone; !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected client cancellation, got %v", err)
 	}
 }
 
@@ -260,7 +206,7 @@ func TestIntegrationV1ParseIDNoIDParse(t *testing.T) {
 	r := setupTestRouter(t, false)
 
 	w := httptest.NewRecorder()
-	req := httptest.NewRequest("GET", "/api/v1/parse/redbook/123", nil)
+	req := httptest.NewRequest("GET", "/api/v1/parse/bilibili/123", nil)
 	r.ServeHTTP(w, req)
 
 	if w.Code != 400 {

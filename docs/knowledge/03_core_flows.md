@@ -37,7 +37,7 @@ confidence: high
 | `utils.RegexpMatchUrlFromString` | 正则提取 URL | `utils/utils.go:8` |
 | `parser.ParseVideoShareUrl` | 域名匹配 → 平台路由 | `parser/parser.go:23` |
 | `parser.ParseVideoShareUrlByRegexp` | 正则+路由组合入口 | `parser/parser.go:13` |
-| 各平台 `parseShareUrl` | 平台特定解析逻辑 | `parser/douyin.go`、`parser/kuaishou.go` 等 |
+| 各平台 `parseShareUrl` | 平台特定解析逻辑 | `parser/douyin.go`、`parser/bilibili.go`、`parser/weibo.go`、`parser/youtube.go`、`parser/twitter.go` |
 
 ### 数据流
 

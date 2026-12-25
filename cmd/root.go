@@ -15,7 +15,7 @@ var templateFS fs.FS
 
 var rootCmd = &cobra.Command{
 	Use:   "parse-video",
-	Short: "视频解析工具，支持 20+ 平台去水印解析",
+	Short: "视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter",
 	PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 		if proxy := os.Getenv("PARSE_VIDEO_PROXY"); proxy != "" {
 			if err := parser.InitProxy(proxy); err != nil {

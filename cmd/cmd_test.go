@@ -59,7 +59,7 @@ func TestIdCommandUnknownSource(t *testing.T) {
 }
 
 func TestIdCommandURLOnlySource(t *testing.T) {
-	_, err := executeSubcommand("id", "123456", "--source", "redbook")
+	_, err := executeSubcommand("id", "123456", "--source", "bilibili")
 	if err == nil {
 		t.Error("不支持 ID 解析的平台应返回错误")
 	}
@@ -68,10 +68,10 @@ func TestIdCommandURLOnlySource(t *testing.T) {
 	}
 }
 
-func TestIdCommandKuaishouNotSupported(t *testing.T) {
-	_, err := executeSubcommand("id", "123456", "--source", "kuaishou")
+func TestIdCommandBilibiliNotSupported(t *testing.T) {
+	_, err := executeSubcommand("id", "123456", "--source", "bilibili")
 	if err == nil {
-		t.Error("快手不支持 ID 解析应返回错误")
+		t.Error("B站不支持 ID 解析应返回错误")
 	}
 	if !strings.Contains(err.Error(), "暂不支持视频 ID 解析") {
 		t.Errorf("错误信息应提示不支持 ID 解析，实际: %v", err)
@@ -84,7 +84,7 @@ func TestValidateSource(t *testing.T) {
 		errMsg string // 空串表示不应报错
 	}{
 		{"douyin", ""},
-		{"kuaishou", "暂不支持视频 ID 解析"},
+		{"bilibili", "暂不支持视频 ID 解析"},
 		{"unknown", "未知"},
 		{"", "必须指定"},
 	}
@@ -110,7 +110,7 @@ func TestReadInputsFromFile(t *testing.T) {
 	}
 	defer os.Remove(tmpFile.Name())
 
-	content := "https://v.douyin.com/xxx\n\nhttps://v.kuaishou.com/yyy\n"
+	content := "https://v.douyin.com/xxx\n\nhttps://b23.tv/xJ9JxH0\n"
 	if _, err := tmpFile.WriteString(content); err != nil {
 		t.Fatal(err)
 	}

@@ -28,9 +28,9 @@ source_commit: ac2a71f
 
 ## 命名规则
 
-- **平台常量**：`Source` + 驼峰平台名，如 `SourceDouYin`、`SourceKuaiShou`（`parser/vars.go`）
-- **解析器结构体**：小写驼峰平台名，如 `douYin{}`、`kuaiShou{}`（`parser/vars.go`）
-- **文件命名**：与平台 source 一致，如 `douyin.go`、`kuaishou.go`
+- **平台常量**：`Source` + 驼峰平台名，如 `SourceDouYin`、`SourceBiliBili`（`parser/vars.go`）
+- **解析器结构体**：小写驼峰平台名，如 `douYin{}`、`biliBili{}`（`parser/vars.go`）
+- **文件命名**：与平台 source 一致，如 `douyin.go`、`bilibili.go`
 - **CLI 标志**：短横线分隔，如 `--output-dir`、`--source`
 - **导出函数**：大写开头驼峰，如 `ParseVideoShareUrl`
 - **内部函数**：小写开头驼峰，如 `parseShareUrl`

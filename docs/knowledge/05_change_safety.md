@@ -11,7 +11,7 @@ source_commit: ac2a71f
 | 区域 | 路径 | 风险 | 修改前必须检查 | 风险等级 | 证据来源 |
 |---|---|---|---|---|---|
 | 解析路由 | `parser/parser.go:ParseVideoShareUrl` | 域名匹配逻辑影响所有平台 | 域名字符串匹配是否遗漏 | 高 | `parser/parser.go:26-36` |
-| 平台映射表 | `parser/vars.go:videoSourceInfoMapping` | 新增/修改平台影响全局 | 常量名、域名列表、接口实现 | 高 | `parser/vars.go:87-234` |
+| 平台映射表 | `parser/vars.go:videoSourceInfoMapping` | 5 个保留平台的映射影响全局 | 常量名、域名列表、接口实现 | 高 | `parser/vars.go:68-92` |
 | URL 提取正则 | `utils/utils.go:RegexpMatchUrlFromString` | 正则变化影响所有解析入口 | 测试各种 URL 格式 | 高 | `utils/utils.go:9` |
 | API 路由 | `cmd/handlers.go` + `cmd/serve.go` | 路由变更影响所有 API 消费者 | 旧路由兼容性 | 中 | `cmd/serve.go:64-74` |
 | 中间件栈 | `cmd/middleware.go` | 顺序错误导致安全/性能问题 | 中间件执行顺序 | 中 | `cmd/serve.go:43-47` |
@@ -19,7 +19,6 @@ source_commit: ac2a71f
 | 速率限制 | `cmd/middleware.go:rateLimitMiddleware` | 限流过严/过松 | RPM 默认值、清理周期 | 中 | `cmd/middleware.go:158-176` |
 | 统一响应格式 | `cmd/response.go` | 错误码变化破坏客户端 | 错误码常量名 | 中 | `cmd/response.go:10-17` |
 | 抖音原生详情后备 | `parser/douyin.go`、`parser/douyin_h5_detail.go`、`parser/douyin_detail.go` | 分享页缺少详情时，H5 临时 token 加密或 PC Web 签名变化会导致解析失效 | 不得引入第三方解析接口、硬编码 Cookie 或记录临时 token；覆盖 AES-CBC/PKCS#7、页面 Cookie 转发、H5 状态错误、有/无部署 Cookie与 PC query 签名顺序 | 中 | `douyinH5DetailFetcher`、`douyinWebDetailFetcher` |
-| 小红书解析器 | `parser/redbook.go` | 桌面 UA 的无登录请求会被 302 到登录页（返回空壳 `__INITIAL_STATE__`）；服务端为 h264 分享流烧录水印（作者昵称+小红书 logo），h265 转码流无水印 | 必须使用移动端 UA（`DefaultUserAgent`）；数据路径需兼容移动端 `noteData.data.noteData` 与桌面端 `note.noteDetailMap.<id>.note` 双结构；视频流优先取 `h265.0.masterUrl`（无水印），仅 h264 时回退；无视频且无图片时必须返回解析失败而非空数据 | 高 | `parser/redbook.go:parseShareUrl`（2026-09 实测桌面 UA 302，移动端 UA 返回完整 SSR 数据；2026-11 实测 h264 流带烧录水印） |
 
 ## 禁止事项
 

@@ -30,21 +30,14 @@ func (y youTube) parseShareUrl(ctx context.Context, shareURL string) (*VideoPars
 		return nil, errors.New("无效的 YouTube 链接")
 	}
 
-	var id string
 	path := strings.TrimSuffix(u.Path, "/")
 	switch strings.ToLower(u.Hostname()) {
 	case "youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com":
-		if path == "/watch" {
-			id = u.Query().Get("v")
-		} else if strings.HasPrefix(path, "/shorts/") {
+		if strings.HasPrefix(path, "/shorts/") {
 			return y.parse(ctx, strings.TrimPrefix(path, "/shorts/"), true)
 		}
-	case "youtu.be", "www.youtu.be":
-		id = strings.TrimPrefix(path, "/")
-	default:
-		return nil, errors.New("不是 YouTube 视频链接")
 	}
-	return y.parseVideoID(ctx, id)
+	return nil, errors.New("当前仅支持 YouTube Shorts 分享链接")
 }
 
 type youTubeClient struct {

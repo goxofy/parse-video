@@ -55,26 +55,21 @@ func TestPlatformsHandler(t *testing.T) {
 		t.Error("平台列表不应为空")
 	}
 	first := data[0].(map[string]any)
-	if first["source"] != "acfun" {
-		t.Errorf("第一个平台应为 acfun（字母序），实际: %v", first["source"])
+	if first["source"] != "bilibili" {
+		t.Errorf("第一个平台应为 bilibili（字母序），实际: %v", first["source"])
 	}
 	foundYouTube := false
 	for _, p := range data {
 		pm := p.(map[string]any)
 		if pm["source"] == "youtube" {
 			foundYouTube = true
-			if pm["name"] != "YouTube" || pm["url_parse"] != true || pm["id_parse"] != true {
+			if pm["name"] != "YouTube Shorts" || pm["url_parse"] != true || pm["id_parse"] != false {
 				t.Errorf("YouTube 平台信息不正确: %v", pm)
 			}
 		}
 		if pm["source"] == "douyin" {
 			if pm["id_parse"] != true {
 				t.Errorf("douyin 应支持 ID 解析")
-			}
-		}
-		if pm["source"] == "kuaishou" {
-			if pm["id_parse"] != false {
-				t.Errorf("kuaishou 不应支持 ID 解析")
 			}
 		}
 	}
@@ -169,7 +164,7 @@ func TestParseURLHandlersRejectLoopbackWithPlatformInPath(t *testing.T) {
 	router := gin.New()
 	router.GET("/api/v1/parse", v1ParseURLHandler)
 	router.GET("/video/share/url/parse", legacyParseURLHandler)
-	query := "?url=" + url.QueryEscape(upstream.URL+"/www.acfun.cn")
+	query := "?url=" + url.QueryEscape(upstream.URL+"/www.bilibili.com")
 
 	legacy := httptest.NewRecorder()
 	router.ServeHTTP(legacy, httptest.NewRequest("GET", "/video/share/url/parse"+query, nil))
@@ -207,8 +202,8 @@ func TestV1ParseIDHandlerNoIDParse(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	w := httptest.NewRecorder()
 	c, _ := gin.CreateTestContext(w)
-	c.Request = httptest.NewRequest("GET", "/api/v1/parse/kuaishou/123", nil)
-	c.Params = gin.Params{{Key: "source", Value: "kuaishou"}, {Key: "video_id", Value: "123"}}
+	c.Request = httptest.NewRequest("GET", "/api/v1/parse/bilibili/123", nil)
+	c.Params = gin.Params{{Key: "source", Value: "bilibili"}, {Key: "video_id", Value: "123"}}
 
 	v1ParseIDHandler(c)
 

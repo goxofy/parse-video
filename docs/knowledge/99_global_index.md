@@ -33,7 +33,7 @@ source_commit: ac2a71f
 
 | 模块 | 相关文档 | 关键路径 |
 |---|---|---|
-| parser（解析器） | 02_project_map.md、03_core_flows.md、04_code_rules.md | `parser/vars.go`、`parser/parser.go`、`parser/*.go` |
+| parser（解析器） | 01_product.md、02_project_map.md、03_core_flows.md、04_code_rules.md | `parser/vars.go`、`parser/parser.go`、`parser/*.go` |
 | cmd（CLI + HTTP） | 02_project_map.md、03_core_flows.md、04_code_rules.md | `cmd/serve.go`、`cmd/handlers.go`、`cmd/middleware.go` |
 | utils（工具函数） | 02_project_map.md | `utils/utils.go` |
 | 中间件 | 03_core_flows.md、05_change_safety.md | `cmd/middleware.go` |
@@ -44,9 +44,8 @@ source_commit: ac2a71f
 | 文件/函数 | 职责 | 相关流程 | 修改风险 |
 |---|---|---|---|
 | `parser/vars.go:videoSourceInfoMapping` | 平台映射表 | 所有解析 | 高 |
-| `parser/youtube.go:youTube.parse`、`parser/youtube_media.go:probeYouTubeHLS` | YouTube 普通视频与 Shorts 解析；普通视频优先 MP4，Shorts 优先 HLS 并探测媒体分片 | YouTube 分享链接和视频 ID | 中 |
+| `parser/youtube.go:youTube.parse`、`parser/youtube_media.go:probeYouTubeHLS` | 仅解析 YouTube Shorts 分享链接，优先返回 HLS 并探测媒体分片 | YouTube Shorts 分享链接 | 中 |
 | `parser/parser.go:ParseVideoShareUrl` | URL 域名匹配→平台路由 | 分享链接解析 | 高 |
-| `parser/redbook.go:parseNoteInfoFromHtml` | 小红书笔记页数据提取（必须移动端 UA，双结构兼容；视频流优先 h265 无水印，回退 h264 带烧录水印流） | 小红书分享链接解析 | 高 |
 | `parser/parser.go:ParseVideoId` | 平台+ID→解析路由 | ID 解析 | 高 |
 | `parser/parser.go:BatchParseVideoId` | 批量并发解析 | 批量解析 | 中 |
 | `parser/douyin_h5_detail.go:douyinH5DetailFetcher` | 分享页 CSR 无详情时，使用加密临时 token 请求官方 H5 详情 | 抖音分享链接/ID 解析 | 中 |

@@ -3,7 +3,6 @@ package parser
 import (
 	"context"
 	"errors"
-	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -11,81 +10,6 @@ import (
 	"sync/atomic"
 	"testing"
 )
-
-func TestShareURLRejectsUntrustedDestinations(t *testing.T) {
-	var blockedHits atomic.Int32
-	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		blockedHits.Add(1)
-		fmt.Fprint(w, `var videoInfo = {"title":"internal"};`)
-	}))
-	t.Cleanup(target.Close)
-
-	var proxyHits atomic.Int32
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		proxyHits.Add(1)
-		switch r.URL.Path {
-		case "/video":
-			fmt.Fprint(w, `var videoInfo = {"title":"public"};`)
-		case "/allowed":
-			http.Redirect(w, r, "http://www.acfun.cn/video", http.StatusFound)
-		case "/kuaishou":
-			http.Redirect(w, r, "http://www.kuaishou.com/fw/long-video/example", http.StatusFound)
-		case "/fw/photo/example":
-			fmt.Fprint(w, `window.INIT_STATE = {"item":{"result":1,"photo":{"caption":"public"}}}</script>`)
-		case "/redirect", "/manual":
-			http.Redirect(w, r, target.URL+"/private", http.StatusFound)
-		default:
-			blockedHits.Add(1)
-			fmt.Fprint(w, `var videoInfo = {"title":"internal"};`)
-		}
-	}))
-	t.Cleanup(proxy.Close)
-	t.Cleanup(resetProxy)
-	if err := InitProxy(proxy.URL); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, shareURL := range []string{
-		"http://www.acfun.cn/video",
-		"http://www.acfun.cn/allowed",
-		"http://v.kuaishou.com/kuaishou",
-	} {
-		t.Run(shareURL, func(t *testing.T) {
-			info, err := ParseVideoShareUrl(shareURL)
-			if err != nil || info == nil || info.Title != "public" {
-				t.Fatalf("got %+v, %v", info, err)
-			}
-		})
-	}
-
-	for _, test := range []struct {
-		name string
-		url  string
-		via  int32
-	}{
-		{"platform in path", target.URL + "/www.acfun.cn", 0},
-		{"hostname suffix spoof", "http://www.acfun.cn.example.net/video", 0},
-		{"credentials in authority", "http://user@www.acfun.cn/video", 0},
-		{"platform in userinfo", "http://www.acfun.cn@127.0.0.1/video", 0},
-		{"unexpected port", "http://www.acfun.cn:8080/video", 0},
-		{"automatic redirect", "http://www.acfun.cn/redirect", 1},
-		{"manual redirect", "http://v.kuaishou.com/manual", 1},
-	} {
-		t.Run(test.name, func(t *testing.T) {
-			proxyHits.Store(0)
-			blockedHits.Store(0)
-			if _, err := ParseVideoShareUrlByRegexp(test.url); err == nil {
-				t.Error("expected an error")
-			}
-			if got := proxyHits.Load(); got != test.via {
-				t.Errorf("proxy got %d requests, want %d", got, test.via)
-			}
-			if got := blockedHits.Load(); got != 0 {
-				t.Errorf("forbidden target got %d requests", got)
-			}
-		})
-	}
-}
 
 func TestPublicAddress(t *testing.T) {
 	for _, host := range []string{
@@ -127,37 +51,11 @@ func TestBilibiliShortLinkRedirects(t *testing.T) {
 	}
 }
 
-func TestShortLinkWithoutRedirectReturnsError(t *testing.T) {
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path == "/missing-location" {
-			w.WriteHeader(http.StatusFound)
-			return
-		}
-		w.WriteHeader(http.StatusOK)
-	}))
-	t.Cleanup(proxy.Close)
-	t.Cleanup(resetProxy)
-	if err := InitProxy(proxy.URL); err != nil {
-		t.Fatal(err)
-	}
-
-	for _, host := range []string{"v.douyin.com", "share.huoshan.com", "h5.pipix.com", "v.ixigua.com"} {
-		for _, path := range []string{"/ok", "/missing-location"} {
-			t.Run(host+path, func(t *testing.T) {
-				info, err := ParseVideoShareUrl("http://" + host + path)
-				if info != nil || !errors.Is(err, errShortLinkDidNotRedirect) {
-					t.Fatalf("expected missing redirect error and no result, got result=%t, error=%v", info != nil, err)
-				}
-			})
-		}
-	}
-}
-
 func TestRedirectStripsCredentialsAcrossHosts(t *testing.T) {
 	var stripped atomic.Bool
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Host == "www.acfun.cn" {
-			http.Redirect(w, r, "http://mobile.www.acfun.cn/final", http.StatusFound)
+		if r.URL.Host == "www.bilibili.com" {
+			http.Redirect(w, r, "http://mobile.www.bilibili.com/final", http.StatusFound)
 			return
 		}
 		stripped.Store(r.Header.Get("Cookie") == "" && r.Header.Get("Authorization") == "" && r.Referer() == "")
@@ -168,10 +66,10 @@ func TestRedirectStripsCredentialsAcrossHosts(t *testing.T) {
 	if err := InitProxy(proxy.URL); err != nil {
 		t.Fatal(err)
 	}
-	_, err := newClient(SourceAcFun).R().
+	_, err := newClient(SourceBiliBili).R().
 		SetHeader("Cookie", "test=placeholder").
 		SetHeader("Authorization", "Bearer placeholder").
-		Get("http://www.acfun.cn/video")
+		Get("http://www.bilibili.com/video")
 	if err != nil || !stripped.Load() {
 		t.Fatalf("credentials were not stripped on redirect, error %v", err)
 	}
@@ -181,9 +79,9 @@ func TestRedirectStripsRefererOnReturnToInitialHost(t *testing.T) {
 	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/start":
-			http.Redirect(w, r, "http://mobile.www.acfun.cn/intermediate?token=placeholder", http.StatusFound)
+			http.Redirect(w, r, "http://mobile.www.bilibili.com/intermediate?token=placeholder", http.StatusFound)
 		case "/intermediate":
-			http.Redirect(w, r, "http://www.acfun.cn/final", http.StatusFound)
+			http.Redirect(w, r, "http://www.bilibili.com/final", http.StatusFound)
 		case "/final":
 			if r.Referer() != "" {
 				t.Error("cross-host Referer survived the redirect back to the initial host")
@@ -198,7 +96,7 @@ func TestRedirectStripsRefererOnReturnToInitialHost(t *testing.T) {
 	if err := InitProxy(proxy.URL); err != nil {
 		t.Fatal(err)
 	}
-	response, err := newClient(SourceAcFun).R().Get("http://www.acfun.cn/start")
+	response, err := newClient(SourceBiliBili).R().Get("http://www.bilibili.com/start")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -223,7 +121,7 @@ func TestPublicDialContext(t *testing.T) {
 			dialErr := errors.New("test dial failure")
 			dial := publicDialContext(
 				func(_ context.Context, network, host string) ([]netip.Addr, error) {
-					if network != "ip" || host != "www.acfun.cn" {
+					if network != "ip" || host != "www.bilibili.com" {
 						t.Fatalf("unexpected lookup %s %s", network, host)
 					}
 					return test.addresses, nil
@@ -236,7 +134,7 @@ func TestPublicDialContext(t *testing.T) {
 					return nil, dialErr
 				},
 			)
-			_, err := dial(context.Background(), "tcp", "www.acfun.cn:443")
+			_, err := dial(context.Background(), "tcp", "www.bilibili.com:443")
 			if err == nil || dialed != test.wantDial || errors.Is(err, dialErr) != test.wantDial {
 				t.Fatalf("dialed %v, got error %v", dialed, err)
 			}

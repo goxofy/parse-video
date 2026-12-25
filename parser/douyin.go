@@ -217,11 +217,6 @@ func (d douYin) parseAppShareUrl(ctx context.Context, shareUrl string) (*VideoPa
 		return nil, errors.New("parse video id from share url fail")
 	}
 
-	// 西瓜视频解析方式不一样
-	if hostMatches(httpHostname(locationRes), "ixigua.com") {
-		return xiGua{}.parseVideoID(ctx, videoId)
-	}
-
 	return d.parseVideoID(ctx, videoId)
 }
 

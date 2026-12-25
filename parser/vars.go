@@ -4,33 +4,11 @@ import "context"
 
 // 视频渠道来源
 const (
-	SourceDouYin       = "douyin"       // 抖音
-	SourceKuaiShou     = "kuaishou"     // 快手
-	SourcePiPiXia      = "pipixia"      // 皮皮虾
-	SourceHuoShan      = "huoshan"      // 火山
-	SourceWeiBo        = "weibo"        // 微博
-	SourceWeiShi       = "weishi"       // 微视
-	SourceLvZhou       = "lvzhou"       // 绿洲
-	SourceZuiYou       = "zuiyou"       // 最右
-	SourceQuanMin      = "quanmin"      // 度小视(原 全民小视频)
-	SourceXiGua        = "xigua"        // 西瓜
-	SourceLiShiPin     = "lishipin"     // 梨视频
-	SourcePiPiGaoXiao  = "pipigaoxiao"  // 皮皮搞笑
-	SourceHuYa         = "huya"         // 虎牙
-	SourceAcFun        = "acfun"        // A站
-	SourceDouPai       = "doupai"       // 逗拍
-	SourceMeiPai       = "meipai"       // 美拍
-	SourceQuanMinKGe   = "quanminkge"   // 全民K歌
-	SourceSixRoom      = "sixroom"      // 六间房
-	SourceXinPianChang = "xinpianchang" // 新片场
-	SourceHaoKan       = "haokan"       // 好看视频
-	SourceRedBook      = "redbook"      // 小红书
-	SourceBiliBili     = "bilibili"     // 哔哩哔哩
-	SourceTwitter      = "twitter"      // X/Twitter
-	SourceYouTube      = "youtube"      // YouTube
-	SourceQQVideo      = "qqvideo"      // 腾讯视频
-	SourceCCTV         = "cctv"         // 央视网
-	SourceSohu         = "sohu"         // 搜狐视频
+	SourceDouYin   = "douyin"   // 抖音
+	SourceWeiBo    = "weibo"    // 微博
+	SourceBiliBili = "bilibili" // 哔哩哔哩
+	SourceTwitter  = "twitter"  // X/Twitter
+	SourceYouTube  = "youtube"  // YouTube Shorts
 )
 
 // http 相关
@@ -93,152 +71,23 @@ var videoSourceInfoMapping = map[string]videoSourceInfo{
 		VideoShareUrlParser: douYin{},
 		VideoIdParser:       douYin{},
 	},
-	SourceKuaiShou: {
-		VideoShareUrlDomain: []string{"v.kuaishou.com", "www.kuaishou.com"},
-		VideoShareUrlParser: kuaiShou{},
-	},
-	SourceZuiYou: {
-		VideoShareUrlDomain: []string{"share.xiaochuankeji.cn"},
-		VideoShareUrlParser: zuiYou{},
-	},
-	SourceXiGua: {
-		VideoShareUrlDomain: []string{"v.ixigua.com"},
-		VideoShareUrlParser: xiGua{},
-		VideoIdParser:       xiGua{},
-	},
-	SourcePiPiXia: {
-		VideoShareUrlDomain: []string{"h5.pipix.com"},
-		VideoShareUrlParser: piPiXia{},
-		VideoIdParser:       piPiXia{},
-	},
-	SourceWeiShi: {
-		VideoShareUrlDomain: []string{"isee.weishi.qq.com"},
-		VideoShareUrlParser: weiShi{},
-		VideoIdParser:       weiShi{},
-	},
-	SourceHuoShan: {
-		VideoShareUrlDomain: []string{"share.huoshan.com"},
-		VideoShareUrlParser: huoShan{},
-		VideoIdParser:       huoShan{},
-	},
-	SourceLiShiPin: {
-		VideoShareUrlDomain: []string{"www.pearvideo.com"},
-		VideoShareUrlParser: liShiPin{},
-		VideoIdParser:       liShiPin{},
-	},
-	SourcePiPiGaoXiao: {
-		VideoShareUrlDomain: []string{"h5.pipigx.com"},
-		VideoShareUrlParser: piPiGaoXiao{},
-		VideoIdParser:       piPiGaoXiao{},
-	},
-	SourceQuanMin: {
-		VideoShareUrlDomain: []string{"xspshare.baidu.com"},
-		VideoShareUrlParser: quanMin{},
-		VideoIdParser:       quanMin{},
-	},
-	SourceHuYa: {
-		VideoShareUrlDomain: []string{"v.huya.com"},
-		VideoShareUrlParser: huYa{},
-		VideoIdParser:       huYa{},
-	},
-	SourceAcFun: {
-		VideoShareUrlDomain: []string{"www.acfun.cn"},
-		VideoShareUrlParser: acFun{},
-		VideoIdParser:       acFun{},
-	},
 	SourceWeiBo: {
 		VideoShareUrlDomain: []string{"weibo.com"},
 		VideoShareUrlParser: weiBo{},
 		VideoIdParser:       weiBo{},
 	},
-	SourceLvZhou: {
-		VideoShareUrlDomain: []string{"weibo.cn"},
-		VideoShareUrlParser: lvZhou{},
-		VideoIdParser:       lvZhou{},
-	},
-	SourceMeiPai: {
-		VideoShareUrlDomain: []string{"meipai.com"},
-		VideoShareUrlParser: meiPai{},
-		VideoIdParser:       meiPai{},
-	},
-	SourceDouPai: {
-		VideoShareUrlDomain: []string{"doupai.cc"},
-		VideoShareUrlParser: douPai{},
-		VideoIdParser:       douPai{},
-	},
-	SourceQuanMinKGe: {
-		VideoShareUrlDomain: []string{"kg.qq.com"},
-		VideoShareUrlParser: quanMinKGe{},
-		VideoIdParser:       quanMinKGe{},
-	},
-	SourceSixRoom: {
-		VideoShareUrlDomain: []string{"6.cn"},
-		VideoShareUrlParser: sixRoom{},
-		VideoIdParser:       sixRoom{},
-	},
-	SourceXinPianChang: {
-		VideoShareUrlDomain: []string{"xinpianchang.com"},
-		VideoShareUrlParser: xinPianChang{},
-	},
-	SourceHaoKan: {
-		VideoShareUrlDomain: []string{
-			"haokan.baidu.com",
-			"haokan.hao123.com",
-		},
-		VideoShareUrlParser: haoKan{},
-		VideoIdParser:       haoKan{},
-	},
-	SourceRedBook: {
-		VideoShareUrlDomain: []string{
-			"www.xiaohongshu.com",
-			"xhslink.com",
-			"xhslink.cn",
-		},
-		VideoShareUrlParser: redBook{},
-	},
 	SourceBiliBili: {
-		VideoShareUrlDomain: []string{
-			"bilibili.com",
-			"b23.tv",
-		},
+		VideoShareUrlDomain: []string{"bilibili.com", "b23.tv"},
 		VideoShareUrlParser: biliBili{},
 	},
 	SourceTwitter: {
-		VideoShareUrlDomain: []string{
-			"x.com",
-			"twitter.com",
-			"t.co",
-		},
+		VideoShareUrlDomain: []string{"x.com", "twitter.com", "t.co"},
 		VideoShareUrlParser: twitter{},
 		VideoIdParser:       twitter{},
 	},
 	SourceYouTube: {
-		VideoShareUrlDomain: []string{"youtube.com", "youtu.be"},
+		VideoShareUrlDomain: []string{"youtube.com"},
 		VideoShareUrlParser: youTube{},
-		VideoIdParser:       youTube{},
-	},
-	SourceQQVideo: {
-		VideoShareUrlDomain: []string{
-			"v.qq.com",
-		},
-		VideoShareUrlParser: qqVideo{},
-		VideoIdParser:       qqVideo{},
-	},
-	SourceSohu: {
-		VideoShareUrlDomain: []string{
-			"tv.sohu.com",
-			"my.tv.sohu.com",
-		},
-		VideoShareUrlParser: sohuVideo{},
-		VideoIdParser:       sohuVideo{},
-	},
-	SourceCCTV: {
-		VideoShareUrlDomain: []string{
-			"tv.cctv.cn",
-			"tv.cctv.com",
-		},
-		VideoShareUrlParser: cctvVideo{},
-		VideoIdParser:       cctvVideo{},
 	},
 }
 

@@ -9,7 +9,7 @@ confidence: high
 
 ## 项目一句话定位
 
-Go 语言实现的短视频去水印解析工具，支持 20+ 中国社交平台，提供 CLI、HTTP API 和 Go 库三种使用方式。
+Go 语言实现的视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter，提供 CLI、HTTP API 和 Go 库三种使用方式。
 
 证据来源：`README.md`、`go.mod:module`
 
@@ -43,9 +43,8 @@ Go 语言实现的短视频去水印解析工具，支持 20+ 中国社交平台
 ## MVP 边界
 
 **做什么**：
-- 解析中国主流社交平台的短视频分享链接，提取去水印视频地址
-- 提供多平台图集解析（抖音、快手、小红书、皮皮虾、微博）
-- 提供小红书 LivePhoto 解析
+- 解析抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter 分享链接
+- 返回视频直链和基础作者/标题/封面信息
 - HTTP API + CLI + Go 库三种使用形态
 
 **不做什么**：

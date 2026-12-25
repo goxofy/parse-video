@@ -18,22 +18,10 @@ var errShortLinkDidNotRedirect = errors.New("short link did not redirect")
 
 // Additional hosts used for platform APIs, short-link destinations and media probes.
 var upstreamDomains = map[string][]string{
-	SourceDouYin:      {"ixigua.com", "aweme.snssdk.com", "douyinvod.com"},
-	SourceKuaiShou:    {"v.m.chenzhongtech.com"},
-	SourceXiGua:       {"ixigua.com"},
-	SourcePiPiXia:     {"api.pipix.com"},
-	SourceWeiShi:      {"h5.weishi.qq.com"},
-	SourceHuoShan:     {"huoshan.com"},
-	SourcePiPiGaoXiao: {"share.ippzone.com"},
-	SourceQuanMin:     {"quanmin.hao222.com"},
-	SourceHuYa:        {"liveapi.huya.com"},
-	SourceWeiBo:       {"m.weibo.cn"},
-	SourceRedBook:     {"xiaohongshu.com"},
-	SourceTwitter:     {"cdn.syndication.twimg.com", "api.fxtwitter.com"},
-	SourceQQVideo:     {"vv.video.qq.com"},
-	SourceSohu:        {"api.tv.sohu.com"},
-	SourceCCTV:        {"vdn.apps.cntv.cn"},
-	SourceYouTube:     {"googlevideo.com"},
+	SourceDouYin:  {"ixigua.com", "aweme.snssdk.com", "douyinvod.com"},
+	SourceWeiBo:   {"m.weibo.cn"},
+	SourceTwitter: {"cdn.syndication.twimg.com", "api.fxtwitter.com"},
+	SourceYouTube: {"googlevideo.com", "youtubei.googleapis.com"},
 }
 
 func httpHostname(target *url.URL) string {

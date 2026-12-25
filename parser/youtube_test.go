@@ -95,22 +95,17 @@ func TestYouTubeParseLinks(t *testing.T) {
 	original := videoSourceInfoMapping[SourceYouTube]
 	entry := original
 	share, ok := entry.VideoShareUrlParser.(youTube)
-	byID, idOK := entry.VideoIdParser.(youTube)
-	if !ok || !idOK {
-		t.Fatal("YouTube 分享链接或 ID 解析器未注册")
+	if !ok || entry.VideoIdParser != nil {
+		t.Fatal("YouTube Shorts 分享链接解析器注册不正确")
 	}
-	share.transport, byID.transport = transport, transport
-	entry.VideoShareUrlParser, entry.VideoIdParser = share, byID
+	share.transport = transport
+	entry.VideoShareUrlParser = share
 	videoSourceInfoMapping[SourceYouTube] = entry
 	t.Cleanup(func() { videoSourceInfoMapping[SourceYouTube] = original })
 
 	for _, input := range []string{
-		"https://youtube.com/watch?v=aB0_-123456",
-		"https://www.youtube.com/watch?list=abc&v=aB0_-123456&t=42",
 		"https://m.youtube.com/shorts/aB0_-123456/?si=demo",
 		"分享 https://www.youtube.com/shorts/aB0_-123456 复制打开",
-		"https://youtu.be/aB0_-123456?si=demo&t=2",
-		youTubeTestID,
 	} {
 		t.Run(input, func(t *testing.T) {
 			shorts = strings.Contains(input, "/shorts/")

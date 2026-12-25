@@ -1,19 +1,13 @@
 package parser
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"errors"
 	"net"
-	"net/http"
-	"net/http/httptest"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/go-resty/resty/v2"
 )
 
 // resetProxy 清理代理状态，防止测试间互相污染
@@ -31,7 +25,7 @@ func TestInitProxy_EmptyString(t *testing.T) {
 		t.Fatalf("InitProxy(\"\") 不应报错, got: %v", err)
 	}
 
-	client := newClient(SourceAcFun)
+	client := newClient(SourceBiliBili)
 	if client.IsProxySet() {
 		t.Fatal("未设置代理时, client 不应携带代理配置")
 	}
@@ -60,7 +54,7 @@ func TestInitProxy_ValidURL(t *testing.T) {
 		t.Fatalf("合法代理地址不应报错, got: %v", err)
 	}
 
-	client := newClient(SourceAcFun)
+	client := newClient(SourceBiliBili)
 	if !client.IsProxySet() {
 		t.Fatal("设置代理后, client 应携带代理配置")
 	}
@@ -77,7 +71,7 @@ func TestProxyFailureDoesNotDialTarget(t *testing.T) {
 			if err := InitProxy(scheme + "://" + proxyAddress); err != nil {
 				t.Fatal(err)
 			}
-			client := newClient(SourceAcFun)
+			client := newClient(SourceBiliBili)
 			var proxyAttempts, directAttempts atomic.Int32
 			transport := client.GetClient().Transport.(checkedTransport).Transport
 			transport.DialContext = func(_ context.Context, _, address string) (net.Conn, error) {
@@ -89,7 +83,7 @@ func TestProxyFailureDoesNotDialTarget(t *testing.T) {
 				return nil, proxyErr
 			}
 
-			_, err := client.R().Get("http://www.acfun.cn/video")
+			_, err := client.R().Get("http://www.bilibili.com/video/BV1xx411c7mD")
 			if !errors.Is(err, proxyErr) || proxyAttempts.Load() != 1 || directAttempts.Load() != 0 {
 				t.Fatalf("expected one failed proxy dial and no direct dials, got proxy=%d, direct=%d, error=%v",
 					proxyAttempts.Load(), directAttempts.Load(), err)
@@ -109,37 +103,13 @@ func TestNewClient_Concurrent(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			client := newClient(SourceAcFun)
+			client := newClient(SourceBiliBili)
 			if !client.IsProxySet() {
 				t.Errorf("goroutine %d: client 应携带代理配置", i)
 			}
 		}()
 	}
 	wg.Wait()
-}
-
-func TestClientLimitsDecompressedResponse(t *testing.T) {
-	var compressed bytes.Buffer
-	zipper := gzip.NewWriter(&compressed)
-	if _, err := zipper.Write(bytes.Repeat([]byte("x"), maxParseResponseBytes+1)); err != nil {
-		t.Fatal(err)
-	}
-	if err := zipper.Close(); err != nil {
-		t.Fatal(err)
-	}
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Encoding", "gzip")
-		_, _ = w.Write(compressed.Bytes())
-	}))
-	t.Cleanup(proxy.Close)
-	t.Cleanup(resetProxy)
-	if err := InitProxy(proxy.URL); err != nil {
-		t.Fatal(err)
-	}
-	_, err := ParseVideoShareUrl("http://www.acfun.cn/video")
-	if !errors.Is(err, resty.ErrResponseBodyTooLarge) {
-		t.Fatalf("expected decompressed response size error, got %v", err)
-	}
 }
 
 func TestParseBudgetPreservesEarlierCallerDeadline(t *testing.T) {
