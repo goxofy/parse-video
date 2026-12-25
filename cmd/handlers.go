@@ -44,6 +44,7 @@ var platformNames = map[string]string{
 	"sixroom":      "六间房",
 	"sohu":         "搜狐视频",
 	"twitter":      "X/Twitter",
+	"youtube":      "YouTube",
 	"weibo":        "微博",
 	"weishi":       "微视",
 	"xigua":        "西瓜视频",

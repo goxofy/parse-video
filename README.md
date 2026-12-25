@@ -55,6 +55,9 @@ Golang 短视频去水印，支持抖音、快手等 20 多个视频平台及多
 | 哔哩哔哩     | ✔  |
 | 腾讯视频     | ✔  |
 | 搜狐视频     | ✔  |
+| YouTube（普通视频、Shorts、youtu.be 短链接） | 受网络和播放权限限制 |
+
+YouTube 支持 `youtube.com/watch?v=...`、`youtube.com/shorts/...`、`youtu.be/...` 和 `id --source youtube`。普通视频优先返回带声音的 MP4 直链；Shorts 优先返回经过可播放性探测的 HLS 清单，失败时回退到 MP4。YouTube 播放地址由上游签发且有时效，解析和播放最好使用同一网络出口。
 
 # 安装
 ```go
