@@ -122,6 +122,11 @@ func TestBiliBiliGetBvidFromDirectURL(t *testing.T) {
 			wantBVID: "BV1xH8n6CEj1",
 		},
 		{
+			name:     "localized video URL",
+			rawURL:   "https://www.bilibili.com/zh-Hans/video/BV1wWSgz3EzL?from=share",
+			wantBVID: "BV1wWSgz3EzL",
+		},
+		{
 			name:    "non video URL",
 			rawURL:  "https://www.bilibili.com/read/cv123",
 			wantErr: true,
