@@ -29,7 +29,7 @@ var upstreamDomains = map[string][]string{
 	SourceHuYa:        {"liveapi.huya.com"},
 	SourceWeiBo:       {"m.weibo.cn"},
 	SourceRedBook:     {"xiaohongshu.com"},
-	SourceTwitter:     {"cdn.syndication.twimg.com"},
+	SourceTwitter:     {"cdn.syndication.twimg.com", "api.fxtwitter.com"},
 	SourceQQVideo:     {"vv.video.qq.com"},
 	SourceSohu:        {"api.tv.sohu.com"},
 	SourceCCTV:        {"vdn.apps.cntv.cn"},

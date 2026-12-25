@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -45,37 +46,59 @@ func (t twitter) parseShareUrl(ctx context.Context, shareUrl string) (*VideoPars
 }
 
 func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseInfo, error) {
+	// syndication 接口是 X 的官方嵌入接口，优先使用；该接口在部分网络出口会
+	// 统一返回 403，因此保留 fxTwitter 作为兼容后备，避免 X 的分享解析整体失效。
+	info, syndicationErr := t.parseSyndicationVideoID(ctx, videoId)
+	if syndicationErr == nil {
+		return info, nil
+	}
+
+	info, fxTwitterErr := t.parseFxTwitterVideoID(ctx, videoId)
+	if fxTwitterErr == nil {
+		return info, nil
+	}
+	return nil, fmt.Errorf("Twitter syndication 与 fxTwitter 解析均失败: syndication=%w; fxTwitter=%w", syndicationErr, fxTwitterErr)
+}
+
+func (t twitter) parseSyndicationVideoID(ctx context.Context, videoId string) (*VideoParseInfo, error) {
 	token := t.getToken(videoId)
-	apiUrl := fmt.Sprintf("https://cdn.syndication.twimg.com/tweet-result?id=%s&token=%s", videoId, token)
+	apiURL := fmt.Sprintf("https://cdn.syndication.twimg.com/tweet-result?id=%s&lang=en&token=%s", videoId, token)
 
 	client := newClient(SourceTwitter)
 	res, err := client.R().SetContext(ctx).
-		SetHeader(HttpHeaderUserAgent, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36").
+		SetHeader(HttpHeaderUserAgent, DefaultUserAgent).
 		SetHeader("Accept", "application/json").
 		SetHeader("Referer", "https://platform.twitter.com/").
-		Get(apiUrl)
+		Get(apiURL)
 	if err != nil {
-		return nil, fmt.Errorf("请求 Twitter syndication API 失败: %v", err)
+		return nil, fmt.Errorf("请求 Twitter syndication API 失败: %w", err)
 	}
 
 	if res.StatusCode() != http.StatusOK {
-		return nil, fmt.Errorf("Twitter API 返回错误状态码: %d", res.StatusCode())
+		return nil, fmt.Errorf("Twitter syndication API 返回错误状态码: %d", res.StatusCode())
 	}
 
 	jsonBytes := res.Body()
+	if message := gjson.GetBytes(jsonBytes, "error").String(); message != "" {
+		return nil, fmt.Errorf("Twitter syndication API 返回错误: %s", message)
+	}
 
+	return parseSyndicationResponse(jsonBytes)
+}
+
+func parseSyndicationResponse(jsonBytes []byte) (*VideoParseInfo, error) {
 	// 提取作者信息
 	authorName := gjson.GetBytes(jsonBytes, "user.name").String()
 	authorScreenName := gjson.GetBytes(jsonBytes, "user.screen_name").String()
 	authorAvatar := gjson.GetBytes(jsonBytes, "user.profile_image_url_https").String()
-	authorId := gjson.GetBytes(jsonBytes, "user.id_str").String()
+	authorID := gjson.GetBytes(jsonBytes, "user.id_str").String()
 
 	// 提取推文文本作为标题
 	title := gjson.GetBytes(jsonBytes, "text").String()
 
 	// 提取视频信息: 从 mediaDetails 中查找 video 类型
-	var videoUrl string
-	var coverUrl string
+	var videoURL string
+	var coverURL string
 
 	mediaDetails := gjson.GetBytes(jsonBytes, "mediaDetails")
 	if mediaDetails.Exists() {
@@ -84,7 +107,7 @@ func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseI
 
 			if mediaType == "video" || mediaType == "animated_gif" {
 				// 获取封面图
-				coverUrl = media.Get("media_url_https").String()
+				coverURL = media.Get("media_url_https").String()
 
 				// 从 variants 中选取最高码率的 mp4
 				var maxBitrate int64
@@ -94,10 +117,10 @@ func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseI
 						continue
 					}
 					bitrate := variant.Get("bitrate").Int()
-					url := variant.Get("url").String()
-					if bitrate > maxBitrate || videoUrl == "" {
+					variantURL := variant.Get("url").String()
+					if bitrate > maxBitrate || videoURL == "" {
 						maxBitrate = bitrate
-						videoUrl = url
+						videoURL = variantURL
 					}
 				}
 				break // 只取第一个视频
@@ -107,11 +130,11 @@ func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseI
 
 	// 如果没有视频, 尝试提取图集
 	images := make([]ImgInfo, 0)
-	if len(videoUrl) == 0 {
+	if len(videoURL) == 0 {
 		// 尝试从顶层 video 字段获取
 		topVideoVariants := gjson.GetBytes(jsonBytes, "video.variants")
 		if topVideoVariants.Exists() {
-			coverUrl = gjson.GetBytes(jsonBytes, "video.poster").String()
+			coverURL = gjson.GetBytes(jsonBytes, "video.poster").String()
 			var maxBitrate int64
 			for _, variant := range topVideoVariants.Array() {
 				contentType := variant.Get("content_type").String()
@@ -119,34 +142,32 @@ func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseI
 					continue
 				}
 				bitrate := variant.Get("bitrate").Int()
-				url := variant.Get("url").String()
-				if bitrate > maxBitrate || videoUrl == "" {
+				variantURL := variant.Get("url").String()
+				if bitrate > maxBitrate || videoURL == "" {
 					maxBitrate = bitrate
-					videoUrl = url
+					videoURL = variantURL
 				}
 			}
 		}
 
 		// 如果还是没有视频, 提取图片
-		if len(videoUrl) == 0 && mediaDetails.Exists() {
+		if len(videoURL) == 0 && mediaDetails.Exists() {
 			for _, media := range mediaDetails.Array() {
 				if media.Get("type").String() == "photo" {
-					imageUrl := media.Get("media_url_https").String()
-					if len(imageUrl) > 0 {
-						images = append(images, ImgInfo{
-							Url: imageUrl,
-						})
+					imageURL := media.Get("media_url_https").String()
+					if len(imageURL) > 0 {
+						images = append(images, ImgInfo{Url: imageURL})
 					}
 				}
 			}
 			// 如果有图片, 用第一张作为封面
 			if len(images) > 0 {
-				coverUrl = images[0].Url
+				coverURL = images[0].Url
 			}
 		}
 	}
 
-	if len(videoUrl) == 0 && len(images) == 0 {
+	if len(videoURL) == 0 && len(images) == 0 {
 		return nil, errors.New("该推文中没有找到视频或图片")
 	}
 
@@ -158,15 +179,108 @@ func (t twitter) parseVideoID(ctx context.Context, videoId string) (*VideoParseI
 
 	parseInfo := &VideoParseInfo{
 		Title:    title,
-		VideoUrl: videoUrl,
-		CoverUrl: coverUrl,
+		VideoUrl: videoURL,
+		CoverUrl: coverURL,
 		Images:   images,
 	}
-	parseInfo.Author.Uid = authorId
+	parseInfo.Author.Uid = authorID
 	parseInfo.Author.Name = displayName
 	parseInfo.Author.Avatar = authorAvatar
 
 	return parseInfo, nil
+}
+
+func (t twitter) parseFxTwitterVideoID(ctx context.Context, videoID string) (*VideoParseInfo, error) {
+	apiURL := fmt.Sprintf("https://api.fxtwitter.com/status/%s", url.PathEscape(videoID))
+	client := newClient(SourceTwitter)
+	res, err := client.R().SetContext(ctx).
+		SetHeader(HttpHeaderUserAgent, DefaultUserAgent).
+		SetHeader("Accept", "application/json").
+		Get(apiURL)
+	if err != nil {
+		return nil, fmt.Errorf("请求 fxTwitter API 失败: %w", err)
+	}
+	if res.StatusCode() != http.StatusOK {
+		return nil, fmt.Errorf("fxTwitter API 返回错误状态码: %d", res.StatusCode())
+	}
+	return parseFxTwitterResponse(res.Body())
+}
+
+func parseFxTwitterResponse(jsonBytes []byte) (*VideoParseInfo, error) {
+	tweet := gjson.GetBytes(jsonBytes, "tweet")
+	if !tweet.Exists() {
+		message := gjson.GetBytes(jsonBytes, "message").String()
+		if message == "" {
+			message = "响应中缺少 tweet 字段"
+		}
+		return nil, fmt.Errorf("fxTwitter API 返回错误: %s", message)
+	}
+
+	title := tweet.Get("text").String()
+	parseInfo := &VideoParseInfo{Title: title, Images: make([]ImgInfo, 0)}
+	parseInfo.Author.Uid = tweet.Get("author.id").String()
+	parseInfo.Author.Name = tweet.Get("author.name").String()
+	if parseInfo.Author.Name == "" {
+		parseInfo.Author.Name = tweet.Get("author.screen_name").String()
+	}
+	parseInfo.Author.Avatar = tweet.Get("author.avatar_url").String()
+
+	mediaItems := tweet.Get("media.all").Array()
+	if len(mediaItems) == 0 {
+		// 兼容旧版 fxTwitter 响应，旧版把图片和视频分开放置。
+		for _, mediaPath := range []string{"media.photos", "media.videos"} {
+			mediaItems = append(mediaItems, tweet.Get(mediaPath).Array()...)
+		}
+	}
+
+	var videoURL string
+	var videoBitrate int64 = -1
+	for _, item := range mediaItems {
+		mediaType := item.Get("type").String()
+		switch mediaType {
+		case "video":
+			candidateURL, candidateBitrate := fxTwitterVideoURL(item)
+			if candidateURL != "" && (videoURL == "" || candidateBitrate > videoBitrate) {
+				videoURL = candidateURL
+				videoBitrate = candidateBitrate
+				parseInfo.CoverUrl = item.Get("thumbnail_url").String()
+			}
+		case "photo", "image":
+			imageURL := item.Get("url").String()
+			if imageURL != "" {
+				parseInfo.Images = append(parseInfo.Images, ImgInfo{Url: imageURL})
+				if parseInfo.CoverUrl == "" {
+					parseInfo.CoverUrl = imageURL
+				}
+			}
+		}
+	}
+
+	parseInfo.VideoUrl = videoURL
+	if parseInfo.VideoUrl == "" && len(parseInfo.Images) == 0 {
+		return nil, errors.New("该推文中没有找到视频或图片")
+	}
+	return parseInfo, nil
+}
+
+func fxTwitterVideoURL(media gjson.Result) (string, int64) {
+	candidateURL := media.Get("url").String()
+	var candidateBitrate int64 = -1
+	for _, path := range []string{"formats", "variants"} {
+		for _, format := range media.Get(path).Array() {
+			container := format.Get("container").String()
+			contentType := format.Get("content_type").String()
+			if container != "mp4" && contentType != "video/mp4" {
+				continue
+			}
+			bitrate := format.Get("bitrate").Int()
+			if formatURL := format.Get("url").String(); formatURL != "" && bitrate > candidateBitrate {
+				candidateURL = formatURL
+				candidateBitrate = bitrate
+			}
+		}
+	}
+	return candidateURL, candidateBitrate
 }
 
 // extractTweetId 从推文 URL 中提取 tweet ID
@@ -183,11 +297,30 @@ func (t twitter) extractTweetId(shareUrl string) (string, error) {
 	return matches[1], nil
 }
 
-// getToken 计算 syndication API 所需的 token
-// 算法: (tweetId / 1e15 * π) 转换为字符串, 去除 "0" 和 "."
+// getToken 计算 syndication API 所需的 token。
+// X 的嵌入接口使用 JavaScript Number.toString(36) 的结果，去除 0 和小数点。
 func (t twitter) getToken(id string) string {
-	num, _ := strconv.ParseFloat(id, 64)
-	token := (num / 1e15) * math.Pi
-	tokenStr := strings.ReplaceAll(strconv.FormatFloat(token, 'f', -1, 64), "0", "")
-	return strings.ReplaceAll(tokenStr, ".", "")
+	num, err := strconv.ParseFloat(id, 64)
+	if err != nil {
+		return ""
+	}
+	value := (num / 1e15) * math.Pi
+	integer := uint64(value)
+	result := strconv.FormatUint(integer, 36)
+	fraction := value - float64(integer)
+	if fraction > 0 {
+		// JavaScript 的 Number.toString(36) 对这组数会保留 8 位小数，
+		// 先整体四舍五入再转成 base36，避免逐位乘法的累计误差。
+		const fractionalDigits = 8
+		scale := math.Pow(36, fractionalDigits)
+		fractionValue := math.Round(fraction * scale)
+		if fractionValue >= scale {
+			result = strconv.FormatUint(integer+1, 36)
+		} else {
+			fractionText := strconv.FormatUint(uint64(fractionValue), 36)
+			fractionText = strings.Repeat("0", fractionalDigits-len(fractionText)) + fractionText
+			result += "." + fractionText
+		}
+	}
+	return strings.NewReplacer("0", "", ".", "").Replace(result)
 }
