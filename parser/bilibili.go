@@ -146,11 +146,11 @@ func (b biliBili) getBvidFromURL(ctx context.Context, rawURL string) (string, er
 	}
 
 	if hostMatches(httpHostname(parsedURL), "bilibili.com") {
-		path := strings.Trim(parsedURL.Path, "/")
-		parts := strings.Split(path, "/")
-		if len(parts) >= 2 && parts[0] == "video" {
-			if strings.HasPrefix(parts[1], "BV") {
-				return parts[1], nil
+		parts := strings.Split(strings.Trim(parsedURL.Path, "/"), "/")
+		// B站短链可能跳转到 /zh-Hans/video/BV... 等带语言前缀的路径。
+		for i := 0; i+1 < len(parts); i++ {
+			if parts[i] == "video" && strings.HasPrefix(parts[i+1], "BV") {
+				return parts[i+1], nil
 			}
 		}
 	}
