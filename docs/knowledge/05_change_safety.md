@@ -18,6 +18,7 @@ source_commit: ac2a71f
 | Basic Auth | `cmd/middleware.go:basicAuthMiddleware` | 认证绕过风险 | 豁免路径列表 | 中 | `cmd/middleware.go:197-217` |
 | 速率限制 | `cmd/middleware.go:rateLimitMiddleware` | 限流过严/过松 | RPM 默认值、清理周期 | 中 | `cmd/middleware.go:158-176` |
 | 统一响应格式 | `cmd/response.go` | 错误码变化破坏客户端 | 错误码常量名 | 中 | `cmd/response.go:10-17` |
+| 平台专用代理 | `parser/client.go` | 代理配置影响单个平台的上游请求和媒体探测 | 专用代理优先级、SOCKS5 URL 校验、YouTube player 与 googlevideo 共用代理 | 中 | `parser.InitSourceProxy`、`newClient` |
 | 抖音原生详情后备 | `parser/douyin.go`、`parser/douyin_h5_detail.go`、`parser/douyin_detail.go` | 分享页缺少详情时，H5 临时 token 加密或 PC Web 签名变化会导致解析失效 | 不得引入第三方解析接口、硬编码 Cookie 或记录临时 token；覆盖 AES-CBC/PKCS#7、页面 Cookie 转发、H5 状态错误、有/无部署 Cookie与 PC query 签名顺序 | 中 | `douyinH5DetailFetcher`、`douyinWebDetailFetcher` |
 
 ## 禁止事项

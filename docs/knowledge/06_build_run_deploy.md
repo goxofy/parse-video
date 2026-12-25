@@ -24,6 +24,8 @@ source_commit: ac2a71f
 | `RATE_LIMIT_RPM` | 每 IP 每分钟请求上限 | 否 | `60` | `cmd/serve.go:32` | `cmd/middleware.go:newIPRateLimiter` |
 | `CORS_ORIGINS` | 允许的跨域来源 | 否 | `*`（允许所有） | `cmd/serve.go:33` | `cmd/middleware.go:corsMiddleware` |
 | `PARSE_VIDEO_DOUYIN_COOKIE` | 抖音官方 H5 详情后备失败时，调用 PC Web 详情接口的部署者自有 Cookie | 是 | 无（H5 详情路径无需 Cookie；未设置时仅 PC Web 第二后备不可用） | `parser/douyin_detail.go` | `douyinWebDetailFetcher.fetch` |
+| `PARSE_VIDEO_PROXY` | 所有平台的默认 HTTP/HTTPS/SOCKS5 代理 | 是 | 空（直连） | `cmd/root.go`、`parser/client.go` | `parser.InitProxy` |
+| `PARSE_VIDEO_YOUTUBE_PROXY` | YouTube 专用 HTTP/HTTPS/SOCKS5 代理，优先于全局代理 | 是 | 空（继承全局代理） | `cmd/root.go`、`parser/client.go` | `parser.InitSourceProxy` |
 
 ## 安装依赖
 

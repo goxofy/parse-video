@@ -22,7 +22,7 @@ func NewMediaClient(mediaURLs []string) *http.Client {
 			}
 		}
 	}
-	client := newOutboundClient().GetClient()
+	client := newMediaHTTPClient(mediaURLs)
 	transport := client.Transport.(*http.Transport)
 	transport.ResponseHeaderTimeout = 20 * time.Second
 	client.Timeout = 10 * time.Minute
@@ -31,6 +31,18 @@ func NewMediaClient(mediaURLs []string) *http.Client {
 		allows:    func(target *url.URL) bool { return domains[mediaDomain(target)] },
 	}
 	return client
+}
+
+func newMediaHTTPClient(mediaURLs []string) *http.Client {
+	source := ""
+	for _, rawURL := range mediaURLs {
+		target, err := url.Parse(rawURL)
+		if err == nil && hostMatches(httpHostname(target), "googlevideo.com") {
+			source = SourceYouTube
+			break
+		}
+	}
+	return newOutboundClientForSource(source).GetClient()
 }
 
 func mediaDomain(target *url.URL) string {

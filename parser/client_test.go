@@ -13,6 +13,10 @@ import (
 // resetProxy 清理代理状态，防止测试间互相污染
 func resetProxy() {
 	proxyURL.Store("")
+	sourceProxyURLs.Range(func(key, _ any) bool {
+		sourceProxyURLs.Delete(key)
+		return true
+	})
 }
 
 func TestInitProxy_EmptyString(t *testing.T) {
@@ -38,7 +42,7 @@ func TestInitProxy_InvalidURL(t *testing.T) {
 	t.Cleanup(resetProxy)
 	resetProxy()
 
-	for _, proxy := range []string{"://invalid", "example.com", "socks5://proxy.example.com:1080"} {
+	for _, proxy := range []string{"://invalid", "example.com", "ftp://proxy.example.com:1080"} {
 		if err := InitProxy(proxy); err == nil {
 			t.Errorf("无效代理地址 %q 应返回 error", proxy)
 		}
@@ -57,6 +61,23 @@ func TestInitProxy_ValidURL(t *testing.T) {
 	client := newClient(SourceBiliBili)
 	if !client.IsProxySet() {
 		t.Fatal("设置代理后, client 应携带代理配置")
+	}
+}
+
+func TestInitSourceProxy_SOCKS5OverridesGlobalProxy(t *testing.T) {
+	t.Cleanup(resetProxy)
+	resetProxy()
+	if err := InitProxy("http://global.example.com:8080"); err != nil {
+		t.Fatal(err)
+	}
+	if err := InitSourceProxy(SourceYouTube, "socks5://127.0.0.1:1080"); err != nil {
+		t.Fatal(err)
+	}
+	if !newClient(SourceYouTube).IsProxySet() {
+		t.Fatal("YouTube client should use its SOCKS5 proxy")
+	}
+	if !newClient(SourceBiliBili).IsProxySet() {
+		t.Fatal("other clients should inherit the global proxy")
 	}
 }
 

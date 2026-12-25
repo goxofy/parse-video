@@ -22,6 +22,11 @@ var rootCmd = &cobra.Command{
 				return err
 			}
 		}
+		if proxy := os.Getenv("PARSE_VIDEO_YOUTUBE_PROXY"); proxy != "" {
+			if err := parser.InitSourceProxy(parser.SourceYouTube, proxy); err != nil {
+				return err
+			}
+		}
 		return nil
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {

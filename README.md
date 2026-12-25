@@ -173,13 +173,24 @@ docker run -d -p 8080:8080 -e PARSE_VIDEO_USERNAME=basic_auth_username -e PARSE_
 
 分享链接和解析过程中的跳转仅允许访问对应平台配置的上游域名。直连时，解析请求会拒绝私网、回环和其他特殊用途目标地址。
 
-设置 HTTP/HTTPS 代理后，解析请求通过显式配置的代理发送。只使用能拦截私网及其他特殊用途目标的受信任代理，代理故障时请求失败。
+设置 HTTP/HTTPS 代理后，解析请求通过显式配置的代理发送。YouTube 也支持单独配置 SOCKS5 代理，平台专用代理优先于全局代理。只使用受信任的代理，代理故障时请求失败。
 ```bash
 # 无认证代理
 docker run -d -p 8080:8080 -e PARSE_VIDEO_PROXY=http://proxy.example.com:端口 wujunwei928/parse-video
 
 # 有认证代理
 docker run -d -p 8080:8080 -e PARSE_VIDEO_PROXY=http://user:pass@proxy.example.com:端口 wujunwei928/parse-video
+
+# YouTube 专用 SOCKS5 代理（覆盖全局代理）
+docker run -d -p 8080:8080 \\
+  -e PARSE_VIDEO_YOUTUBE_PROXY=socks5://127.0.0.1:1080 \\
+  wujunwei928/parse-video
+
+# 全局代理 + YouTube 专用 SOCKS5 代理
+docker run -d -p 8080:8080 \\
+  -e PARSE_VIDEO_PROXY=http://proxy.example.com:端口 \\
+  -e PARSE_VIDEO_YOUTUBE_PROXY=socks5://127.0.0.1:1080 \\
+  wujunwei928/parse-video
 ```
 
 查看前端页面  
