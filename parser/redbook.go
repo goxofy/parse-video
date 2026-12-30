@@ -15,7 +15,7 @@ type redBook struct{}
 var redBookState = regexp.MustCompile(`(?s)window\.__INITIAL_STATE__\s*=\s*(.*?)</script>`)
 
 func (redBook) parseShareUrl(ctx context.Context, shareURL string) (*VideoParseInfo, error) {
-	body, err := fetchSharePage(ctx, SourceRedBook, shareURL)
+	body, err := fetchSharePage(ctx, SourceRedBook, shareURL, nil)
 	if err != nil {
 		return nil, err
 	}

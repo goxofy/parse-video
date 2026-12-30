@@ -74,7 +74,7 @@ source_commit: ac2a71f
 
 ## 数据存储
 
-当前项目未发现数据库相关代码。解析服务为无状态设计，不持久化数据。
+不使用数据库，不持久化解析数据。`parser/tiktok_session.go` 在进程内复用匿名访客和播放 Cookie，重启即清空，不接受调用方的登录 Cookie。
 已检查路径：`go.mod`（无 ORM/驱动依赖）、`parser/`、`cmd/`、`utils/`。
 
 ## 未确认事项

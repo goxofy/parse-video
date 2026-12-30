@@ -35,11 +35,24 @@ func (tikTok) parseShareUrl(ctx context.Context, shareURL string) (*VideoParseIn
 	if match := tikTokPostPath.FindStringSubmatch(target.Path); match != nil {
 		id = match[1]
 	}
-	body, err := fetchSharePage(ctx, SourceTikTok, shareURL)
+	previous := anonymousTikTokSession.Load()
+	jar := &tikTokPageJar{}
+	if previous != nil {
+		jar.session = *previous
+	}
+	body, err := fetchSharePage(ctx, SourceTikTok, shareURL, jar)
 	if err != nil {
 		return nil, err
 	}
-	return parseTikTokPage(body, id)
+	info, err := parseTikTokPage(body, id)
+	if err != nil {
+		return nil, err
+	}
+	if jar.active && jar.changed {
+		anonymousTikTokSession.CompareAndSwap(previous, &jar.session)
+	}
+	info.VideoHeaders = jar.videoHeaders(info.VideoUrl)
+	return info, nil
 }
 
 func parseTikTokPage(body []byte, id string) (*VideoParseInfo, error) {

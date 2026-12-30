@@ -34,6 +34,32 @@ func newDownloadTestClient(t *testing.T, handler http.Handler) *http.Client {
 	return client
 }
 
+func TestTikTokVideoHeaders(t *testing.T) {
+	const cookie = "tt_chain_token=demo"
+	for _, test := range []struct {
+		target string
+		cookie string
+		want   bool
+	}{
+		{"https://v16.us.tiktok.com/video", cookie, true},
+		{"https://v16.us.tiktok.com/video", "", false},
+		{"https://v16.us.tiktok.com/video", cookie + "; ttwid=other", false},
+		{"http://v16.us.tiktok.com/video", cookie, false},
+		{"https://tiktok.com.example.org/video", cookie, false},
+	} {
+		req := httptest.NewRequest(http.MethodGet, test.target, nil)
+		setVideoHeaders(req, &parser.VideoHeaders{Cookie: test.cookie})
+		gotCookie, gotReferer := req.Header.Get("Cookie"), req.Header.Get("Referer")
+		if test.want {
+			if gotCookie != cookie || gotReferer != "https://www.tiktok.com/" {
+				t.Error("missing CLI playback headers")
+			}
+		} else if gotCookie != "" || gotReferer != "" {
+			t.Errorf("unexpected headers for %s", test.target)
+		}
+	}
+}
+
 func TestDownloadFilePreservesExistingDestination(t *testing.T) {
 	var requests atomic.Int32
 	client := newDownloadTestClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -44,7 +70,7 @@ func TestDownloadFilePreservesExistingDestination(t *testing.T) {
 	if err := os.WriteFile(filename, []byte("keep me"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := downloadFile(context.Background(), client, downloadTestHost+"/missing", filename); !errors.Is(err, fs.ErrExist) {
+	if err := downloadFile(context.Background(), client, downloadTestHost+"/missing", filename, nil); !errors.Is(err, fs.ErrExist) {
 		t.Errorf("expected a file conflict, got %v", err)
 	}
 	content, err := os.ReadFile(filename)
@@ -75,7 +101,7 @@ func TestDownloadFileCleansUpFailedDownloads(t *testing.T) {
 	} {
 		t.Run(test.path, func(t *testing.T) {
 			dir := t.TempDir()
-			err := downloadFile(context.Background(), client, downloadTestHost+test.path, filepath.Join(dir, "video.mp4"))
+			err := downloadFile(context.Background(), client, downloadTestHost+test.path, filepath.Join(dir, "video.mp4"), nil)
 			if err == nil || !strings.Contains(err.Error(), test.message) {
 				t.Fatalf("expected %q, got %v", test.message, err)
 			}
@@ -104,7 +130,7 @@ func TestConcurrentDownloadsPublishOnlyOneCompleteFile(t *testing.T) {
 	results := make(chan error, 2)
 	for _, mediaPath := range []string{"/first", "/second"} {
 		go func() {
-			results <- downloadFile(context.Background(), client, downloadTestHost+mediaPath, destination)
+			results <- downloadFile(context.Background(), client, downloadTestHost+mediaPath, destination, nil)
 		}()
 	}
 	for range 2 {

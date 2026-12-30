@@ -9,8 +9,11 @@ import (
 )
 
 // fetchSharePage follows short links under the platform's normal outbound policy.
-func fetchSharePage(ctx context.Context, source, shareURL string) ([]byte, error) {
+func fetchSharePage(ctx context.Context, source, shareURL string, jar http.CookieJar) ([]byte, error) {
 	client := newClient(source)
+	if jar != nil {
+		client.GetClient().Jar = jar
+	}
 	// Resty 的跨域跳转会重置 UA；先执行现有安全策略，再恢复移动端 UA。
 	checkRedirect := client.GetClient().CheckRedirect
 	client.GetClient().CheckRedirect = func(req *http.Request, via []*http.Request) error {

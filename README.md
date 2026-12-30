@@ -233,12 +233,26 @@ curl -G 'http://127.0.0.1:8080/api/v1/parse' --data-urlencode 'url=完整分享�
 | author.name                   | 视频作者名称              |
 | author.avatar                 | 视频作者头像              |
 | title                         | 视频标题                |
-| video_url                     | 视频无水印链接             |
+| video_url                     | 视频播放链接              |
+| video_headers.Cookie          | TikTok 匿名播放 Cookie（可选，仅用于对应视频请求） |
 | music_url                     | 视频音乐链接              |
 | cover_url                     | 视频封面                |
 | images.[index].url            | 图集图片地址              |
 | images.[index].live_photo_url | 图集图片 livePhoto 视频地址 |
 > 各平台返回的媒体类型可能不同，读取前请检查 `video_url` 是否非空、`images` 是否为非空数组。
+
+### TikTok 下载请求头
+
+服务进程自动获取并复用匿名 Cookie，无需配置账号。进程重启、Cookie 过期或上游更新时，值可能变化。请使用同一次响应中的 `data.video_url` 和 `data.video_headers.Cookie`，不要缓存或记录 Cookie。解析接口不设置 `Referer`。
+
+客户端请求对应 TikTok HTTPS 视频地址时，如响应包含 `video_headers.Cookie`，将它的值原样作为 `Cookie` 请求头，并自行设置 `Referer`。例如：
+
+```http
+Cookie: tt_chain_token=<本次响应中的匿名播放值>
+Referer: https://www.tiktok.com/
+```
+
+仅向对应的 TikTok 视频域名发送该 Cookie，不要转发给第三方或用于封面、图集。CLI 的 `-d` 已自动处理。浏览器脚本不能直接设置 `Cookie` 请求头，复制视频链接单独打开也可能返回 403。
 
 # 开发检查
 

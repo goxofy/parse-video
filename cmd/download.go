@@ -55,7 +55,20 @@ func mediaExtension(rawURL, fallback string) string {
 	return fallback
 }
 
-func downloadFile(ctx context.Context, client *http.Client, fileURL, savePath string) error {
+func setVideoHeaders(request *http.Request, headers *parser.VideoHeaders) {
+	if headers == nil || request.URL.Scheme != "https" || !strings.HasSuffix(strings.ToLower(request.URL.Hostname()), ".tiktok.com") {
+		return
+	}
+	cookies, err := http.ParseCookie(headers.Cookie)
+	if err != nil || len(cookies) != 1 || cookies[0].Name != "tt_chain_token" {
+		return
+	}
+	request.AddCookie(cookies[0])
+	// CLI 是下载客户端；解析 API 不生成 Referer。
+	request.Header.Set(parser.HttpHeaderReferer, "https://www.tiktok.com/")
+}
+
+func downloadFile(ctx context.Context, client *http.Client, fileURL, savePath string, headers *parser.VideoHeaders) error {
 	if _, err := os.Lstat(savePath); err == nil {
 		return fmt.Errorf("目标文件已存在 %s: %w", filepath.Base(savePath), fs.ErrExist)
 	} else if !errors.Is(err, fs.ErrNotExist) {
@@ -67,6 +80,7 @@ func downloadFile(ctx context.Context, client *http.Client, fileURL, savePath st
 		return err
 	}
 	request.Header.Set("User-Agent", parser.DefaultUserAgent)
+	setVideoHeaders(request, headers)
 	response, err := client.Do(request)
 	if err != nil {
 		return err
@@ -119,6 +133,7 @@ func downloadMedia(ctx context.Context, info *parser.VideoParseInfo, outputDir s
 		url      string
 		filename string
 		optional bool
+		headers  *parser.VideoHeaders
 	}
 	var files []mediaFile
 	var mediaURLs []string
@@ -133,6 +148,9 @@ func downloadMedia(ctx context.Context, info *parser.VideoParseInfo, outputDir s
 
 	baseName := sanitizeFilename(info.Title)
 	addFile("视频", info.VideoUrl, baseName, ".mp4", false)
+	if len(files) > 0 {
+		files[0].headers = info.VideoHeaders
+	}
 	for i, img := range info.Images {
 		name := fmt.Sprintf("%s_%03d", baseName, i+1)
 		addFile(fmt.Sprintf("图片 %d", i+1), img.Url, name, ".jpg", false)
@@ -146,7 +164,7 @@ func downloadMedia(ctx context.Context, info *parser.VideoParseInfo, outputDir s
 	count := 0
 	for _, file := range files {
 		fmt.Fprintf(os.Stderr, "下载%s: %s\n", file.label, file.filename)
-		if err := downloadFile(ctx, client, file.url, filepath.Join(outputDir, file.filename)); err != nil {
+		if err := downloadFile(ctx, client, file.url, filepath.Join(outputDir, file.filename), file.headers); err != nil {
 			if !file.optional || errors.Is(err, fs.ErrExist) || ctx.Err() != nil {
 				return fmt.Errorf("%s下载失败: %w", file.label, err)
 			}

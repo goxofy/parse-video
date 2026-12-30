@@ -195,6 +195,13 @@ components:
           type: string
         video_url:
           type: string
+        video_headers:
+          type: object
+          description: TikTok 视频的可选播放请求头，仅用于同次返回的 HTTPS 视频地址。Referer 由下载客户端设置。
+          properties:
+            Cookie:
+              type: string
+              description: 匿名播放 Cookie，不包含访客标识或登录凭据。请勿记录或转发到其他域名。
         music_url:
           type: string
         cover_url:
