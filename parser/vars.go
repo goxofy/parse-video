@@ -83,7 +83,7 @@ var videoSourceInfoMapping = map[string]videoSourceInfo{
 		VideoShareUrlParser: biliBili{},
 	},
 	SourceRedBook: {
-		VideoShareUrlDomain: []string{"xiaohongshu.com", "xhslink.com", "xhslink.cn"},
+		VideoShareUrlDomain: []string{"xiaohongshu.com", "rednote.com", "xhslink.com", "xhslink.cn"},
 		VideoShareUrlParser: redBook{},
 	},
 	SourceTikTok: {

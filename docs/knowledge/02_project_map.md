@@ -51,7 +51,7 @@ source_commit: ac2a71f
 |---|---|---|---|---|---|
 | 解析路由 | `parser/parser.go` | URL 域名匹配 → 平台分发 | `cmd/handlers.go`、`cmd/parse.go` | 高 | `parser/parser.go` |
 | 平台映射表 | `parser/vars.go` | 定义平台常量、接口、数据结构 | 所有解析器 | 高 | `parser/vars.go` |
-| 小红书解析器 | `parser/redbook.go` | 提取公开笔记视频、图集和 LivePhoto，仅支持分享链接 | `parser/parser.go` | 中 | `parser/redbook.go` |
+| 小红书解析器 | `parser/redbook.go` | 提取公开笔记视频、图集和 LivePhoto，支持小红书与 RedNote 分享链接，不支持裸 ID | `parser/parser.go` | 中 | `parser/redbook.go` |
 | TikTok 解析器 | `parser/tiktok.go` | 提取视频和图集，支持分享链接及数字视频 ID | `parser/parser.go` | 中 | `parser/tiktok.go` |
 | YouTube 解析器 | `parser/youtube.go`、`parser/youtube_media.go` | 解析普通视频和 Shorts，普通视频优先 MP4，Shorts 优先 HLS | 分享链接和视频 ID 解析 | 中 | `parser/youtube.go`、`parser/youtube_media.go` |
 | URL 提取 | `utils/utils.go` | 正则提取字符串中的 URL | `parser/parser.go` | 中 | `utils/utils.go:RegexpMatchUrlFromString` |

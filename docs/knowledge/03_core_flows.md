@@ -49,7 +49,7 @@ confidence: high
 ### 小红书与 TikTok 公开分享页
 
 - URL 提取需保留 TikTok 路径中的 `@` 和小红书查询参数。`parser/share_page.go` 通过平台客户端跟随短链，在原有跳转检查后恢复移动端 UA。
-- 小红书（`redbook`）从 `window.__INITIAL_STATE__` 读取移动端笔记或旧版当前笔记，视频优先 H.265，图集保留 LivePhoto。仅支持分享链接。
+- 小红书（`redbook`）的 `rednote.com` 与 `xiaohongshu.com` 链接使用同一解析器，跟随官方跳转并保留分享参数。从 `window.__INITIAL_STATE__` 读取移动端笔记或旧版当前笔记，视频优先 H.265，图集保留 LivePhoto。仅支持分享链接。
 - TikTok（`tiktok`）从 `__UNIVERSAL_DATA_FOR_REHYDRATION__` 的移动或普通作品详情提取视频或图集。数字视频 ID 走同一公开页面路径；有已知 ID 时校验返回作品。
 - 页面受限、无作品或无可用媒体时返回解析失败，不把登录页或单独的视频封面作为成功结果。
 

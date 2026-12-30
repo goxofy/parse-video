@@ -26,7 +26,7 @@ Golang 视频解析工具，支持抖音、哔哩哔哩、微博、小红书、T
 | YouTube（普通视频、Shorts） | ✔ | ✔ |
 | X/Twitter | ✔ | ✔ |
 
-小红书支持公开的视频笔记、图集和 LivePhoto。请直接粘贴 App 的分享文案、`xhslink.com` / `xhslink.cn` 短链或完整的 `xiaohongshu.com` 笔记链接。保留 `xsec_token` 等分享参数；链接过期时，请在 App 内重新分享。
+小红书支持公开的视频笔记、图集和 LivePhoto。请直接粘贴 App 的分享文案、`xhslink.com` / `xhslink.cn` 短链或完整的 `xiaohongshu.com` / `rednote.com` 笔记链接。保留 `xsec_token` 等分享参数；链接过期时，请在 App 内重新分享。
 
 TikTok 支持 `www.tiktok.com/@用户名/video/数字ID`、`/photo/` 图集、`vm.tiktok.com`、`vt.tiktok.com` 和 `www.tiktok.com/t/` 短链。视频也可通过 `go run . id --source tiktok "数字ID"` 解析。两个平台都依赖公开页面返回的媒体地址，需要登录或受地区限制的作品可能无法解析。
 
@@ -202,26 +202,31 @@ docker run -d -p 8080:8080 \\
 查看前端页面  
 访问: http://127.0.0.1:8080/  
 
-请求接口, 查看json返回
+视频与图集使用同一个解析接口。对完整分享链接进行 URL 编码，避免 `&` 后的分享参数丢失：
 ```bash
-curl 'http://127.0.0.1:8080/video/share/url/parse?url=视频分享链接' | jq
+curl -G 'http://127.0.0.1:8080/api/v1/parse' --data-urlencode 'url=完整分享链接' | jq
 ```
-返回格式
+
+小红书图集响应示例（地址为示意值）：
 ```json
 {
-  "author": {
-    "uid": "uid",
-    "name": "name",
-    "avatar": "https://xxx"
-  },
-  "title": "记录美好生活#峡谷天花板",
-  "video_url": "https://xxx",
-  "music_url": "https://yyy",
-  "cover_url": "https://zzz",
-  "images": [],
-  "image_live_photos": []
+  "status": "success",
+  "data": {
+    "author": {"uid": "123", "name": "作者", "avatar": "https://example.com/avatar.jpg"},
+    "title": "图集标题",
+    "video_url": "",
+    "music_url": "",
+    "cover_url": "https://example.com/cover.jpg",
+    "images": [
+      {"url": "https://example.com/1.jpg", "live_photo_url": ""},
+      {"url": "https://example.com/2.jpg", "live_photo_url": "https://example.com/2.mp4"}
+    ]
+  }
 }
 ```
+
+小红书视频笔记的 `data.video_url` 为播放地址，`data.images` 为 `null`。图集笔记的 `data.video_url` 为空字符串，按顺序读取 `data.images`；同一项的 `live_photo_url` 非空时，该图片还附带一段动态视频。旧接口 `/video/share/url/parse` 成功时返回 `code: 200` 和 `msg`，`data` 结构相同。
+
 | 字段名                           | 说明                  | 
 |-------------------------------|---------------------| 
 | author.uid                    | 视频作者id              |
@@ -233,7 +238,7 @@ curl 'http://127.0.0.1:8080/video/share/url/parse?url=视频分享链接' | jq
 | cover_url                     | 视频封面                |
 | images.[index].url            | 图集图片地址              |
 | images.[index].live_photo_url | 图集图片 livePhoto 视频地址 |
-> 字段除了视频地址, 其他字段可能为空
+> 各平台返回的媒体类型可能不同，读取前请检查 `video_url` 是否非空、`images` 是否为非空数组。
 
 # 开发检查
 

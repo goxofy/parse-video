@@ -15,6 +15,10 @@ func TestSharePageRedirects(t *testing.T) {
 			t.Errorf("unexpected user agent: %q", r.UserAgent())
 		}
 		switch r.Host + r.URL.RequestURI() {
+		case "www.rednote.com/discovery/item/456?xsec_token=demo%3D&xsec_source=pc_feed":
+			http.Redirect(w, r, "http://www.xiaohongshu.com"+r.URL.RequestURI(), http.StatusFound)
+		case "www.xiaohongshu.com/discovery/item/456?xsec_token=demo%3D&xsec_source=pc_feed":
+			fmt.Fprint(w, redBookDualStreamHTML)
 		case "xhslink.com/o/abc":
 			http.Redirect(w, r, "http://www.xiaohongshu.com/discovery/item/123?xsec_token=demo&xsec_source=share", http.StatusFound)
 		case "www.xiaohongshu.com/discovery/item/123?xsec_token=demo&xsec_source=share":
@@ -39,10 +43,11 @@ func TestSharePageRedirects(t *testing.T) {
 		t.Fatal(err)
 	}
 	for input, title := range map[string]string{
-		"分享 http://xhslink.com/o/abc 复制打开":                                                "移动端笔记标题",
-		"http://www.xiaohongshu.com/discovery/item/123?xsec_token=demo&xsec_source=share": "移动端笔记标题",
-		"http://vm.tiktok.com/abc/":                                                       "分享文案",
-		"分享 http://www.tiktok.com/@test.name/video/1234567890123456789。":                  "分享文案",
+		"http://www.rednote.com/discovery/item/456?xsec_token=demo%3D&xsec_source=pc_feed": "双流视频笔记",
+		"分享 http://xhslink.com/o/abc 复制打开":                                                 "移动端笔记标题",
+		"http://www.xiaohongshu.com/discovery/item/123?xsec_token=demo&xsec_source=share":  "移动端笔记标题",
+		"http://vm.tiktok.com/abc/":                                                        "分享文案",
+		"分享 http://www.tiktok.com/@test.name/video/1234567890123456789。":                   "分享文案",
 	} {
 		info, err := ParseVideoShareUrlByRegexp(input)
 		if err != nil || info.Title != title {
@@ -59,13 +64,17 @@ func TestSharePageRedirects(t *testing.T) {
 
 func TestSharePageHosts(t *testing.T) {
 	for raw, source := range map[string]string{
-		"https://www.tiktok.com/t/abc/":           SourceTikTok,
-		"https://vt.tiktok.com/abc/":              SourceTikTok,
-		"https://www.xiaohongshu.com/explore/abc": SourceRedBook,
-		"https://xhslink.cn/o/abc":                SourceRedBook,
-		"https://tiktok.com.example.org/":         "",
-		"https://notxiaohongshu.com/":             "",
-		"https://xhslink.com@example.org/":        "",
+		"https://www.tiktok.com/t/abc/":              SourceTikTok,
+		"https://vt.tiktok.com/abc/":                 SourceTikTok,
+		"https://www.xiaohongshu.com/explore/abc":    SourceRedBook,
+		"https://rednote.com/discovery/item/123":     SourceRedBook,
+		"https://www.rednote.com/discovery/item/123": SourceRedBook,
+		"https://rednote.com.example.org/":           "",
+		"https://notrednote.com/":                    "",
+		"https://xhslink.cn/o/abc":                   SourceRedBook,
+		"https://tiktok.com.example.org/":            "",
+		"https://notxiaohongshu.com/":                "",
+		"https://xhslink.com@example.org/":           "",
 	} {
 		if got := shareURLSource(raw); got != source {
 			t.Errorf("shareURLSource(%q) = %q, want %q", raw, got, source)
