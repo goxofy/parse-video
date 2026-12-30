@@ -43,38 +43,29 @@ func TestPlatformsHandler(t *testing.T) {
 	if w.Code != 200 {
 		t.Errorf("platforms 应返回 200，实际: %d", w.Code)
 	}
-	var resp map[string]any
+	var resp struct {
+		Status string         `json:"status"`
+		Data   []platformInfo `json:"data"`
+	}
 	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
 		t.Fatalf("响应不是有效 JSON: %v", err)
 	}
-	if resp["status"] != "success" {
-		t.Errorf("status 应为 success，实际: %v", resp["status"])
+	if resp.Status != "success" || len(resp.Data) == 0 || resp.Data[0].Source != "bilibili" {
+		t.Fatalf("平台列表或排序不正确: %+v", resp)
 	}
-	data := resp["data"].([]any)
-	if len(data) == 0 {
-		t.Error("平台列表不应为空")
+	platforms := make(map[string]platformInfo)
+	for _, p := range resp.Data {
+		platforms[p.Source] = p
 	}
-	first := data[0].(map[string]any)
-	if first["source"] != "bilibili" {
-		t.Errorf("第一个平台应为 bilibili（字母序），实际: %v", first["source"])
-	}
-	foundYouTube := false
-	for _, p := range data {
-		pm := p.(map[string]any)
-		if pm["source"] == "youtube" {
-			foundYouTube = true
-			if pm["name"] != "YouTube" || pm["url_parse"] != true || pm["id_parse"] != true {
-				t.Errorf("YouTube 平台信息不正确: %v", pm)
-			}
+	for _, want := range []platformInfo{
+		{Source: "douyin", Name: "抖音", URLParse: true, IDParse: true},
+		{Source: "redbook", Name: "小红书", URLParse: true, IDParse: false},
+		{Source: "tiktok", Name: "TikTok", URLParse: true, IDParse: true},
+		{Source: "youtube", Name: "YouTube", URLParse: true, IDParse: true},
+	} {
+		if got := platforms[want.Source]; got != want {
+			t.Errorf("平台信息 = %+v, want %+v", got, want)
 		}
-		if pm["source"] == "douyin" {
-			if pm["id_parse"] != true {
-				t.Errorf("douyin 应支持 ID 解析")
-			}
-		}
-	}
-	if !foundYouTube {
-		t.Error("平台列表缺少 YouTube")
 	}
 }
 

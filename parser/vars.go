@@ -7,6 +7,8 @@ const (
 	SourceDouYin   = "douyin"   // 抖音
 	SourceWeiBo    = "weibo"    // 微博
 	SourceBiliBili = "bilibili" // 哔哩哔哩
+	SourceRedBook  = "redbook"  // 小红书
+	SourceTikTok   = "tiktok"   // TikTok
 	SourceTwitter  = "twitter"  // X/Twitter
 	SourceYouTube  = "youtube"  // YouTube
 )
@@ -79,6 +81,15 @@ var videoSourceInfoMapping = map[string]videoSourceInfo{
 	SourceBiliBili: {
 		VideoShareUrlDomain: []string{"bilibili.com", "b23.tv"},
 		VideoShareUrlParser: biliBili{},
+	},
+	SourceRedBook: {
+		VideoShareUrlDomain: []string{"xiaohongshu.com", "xhslink.com", "xhslink.cn"},
+		VideoShareUrlParser: redBook{},
+	},
+	SourceTikTok: {
+		VideoShareUrlDomain: []string{"tiktok.com"},
+		VideoShareUrlParser: tikTok{},
+		VideoIdParser:       tikTok{},
 	},
 	SourceTwitter: {
 		VideoShareUrlDomain: []string{"x.com", "twitter.com", "t.co"},

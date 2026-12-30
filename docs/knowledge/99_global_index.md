@@ -44,6 +44,9 @@ source_commit: ac2a71f
 | 文件/函数 | 职责 | 相关流程 | 修改风险 |
 |---|---|---|---|
 | `parser/vars.go:videoSourceInfoMapping` | 平台映射表 | 所有解析 | 高 |
+| `parser/redbook.go:parseNoteInfoFromHtml` | 小红书公开笔记视频、图集及 LivePhoto | 分享链接解析 | 中 |
+| `parser/tiktok.go:parseTikTokPage` | TikTok 视频及图集，兼容移动端与普通作品页 | 分享链接及视频 ID 解析 | 中 |
+| `parser/share_page.go:fetchSharePage` | 小红书与 TikTok 分享页请求，在跳转策略执行后恢复移动端 UA | 短链跳转和分享页解析 | 中 |
 | `parser/youtube.go:youTube.parse`、`parser/youtube_media.go:probeYouTubeHLS` | 解析 YouTube 普通视频和 Shorts；普通视频优先 MP4，Shorts 优先 HLS 并探测媒体分片 | YouTube 分享链接和视频 ID | 中 |
 | `parser/parser.go:ParseVideoShareUrl` | URL 域名匹配→平台路由 | 分享链接解析 | 高 |
 | `parser/parser.go:ParseVideoId` | 平台+ID→解析路由 | ID 解析 | 高 |

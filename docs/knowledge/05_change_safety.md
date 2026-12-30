@@ -11,7 +11,7 @@ source_commit: ac2a71f
 | 区域 | 路径 | 风险 | 修改前必须检查 | 风险等级 | 证据来源 |
 |---|---|---|---|---|---|
 | 解析路由 | `parser/parser.go:ParseVideoShareUrl` | 域名匹配逻辑影响所有平台 | 域名字符串匹配是否遗漏 | 高 | `parser/parser.go:26-36` |
-| 平台映射表 | `parser/vars.go:videoSourceInfoMapping` | 5 个保留平台的映射影响全局 | 常量名、域名列表、接口实现 | 高 | `parser/vars.go:68-92` |
+| 平台映射表 | `parser/vars.go:videoSourceInfoMapping` | 平台映射影响分享路由、ID 能力及出站白名单 | 常量名、域名列表、接口实现 | 高 | `parser/vars.go:68-92` |
 | URL 提取正则 | `utils/utils.go:RegexpMatchUrlFromString` | 正则变化影响所有解析入口 | 测试各种 URL 格式 | 高 | `utils/utils.go:9` |
 | API 路由 | `cmd/handlers.go` + `cmd/serve.go` | 路由变更影响所有 API 消费者 | 旧路由兼容性 | 中 | `cmd/serve.go:64-74` |
 | 中间件栈 | `cmd/middleware.go` | 顺序错误导致安全/性能问题 | 中间件执行顺序 | 中 | `cmd/serve.go:43-47` |

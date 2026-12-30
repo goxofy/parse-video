@@ -25,6 +25,8 @@ func sendLegacyResponse(c *gin.Context, data *parser.VideoParseInfo, err error) 
 var platformNames = map[string]string{
 	"bilibili": "哔哩哔哩",
 	"douyin":   "抖音",
+	"redbook":  "小红书",
+	"tiktok":   "TikTok",
 	"twitter":  "X/Twitter",
 	"weibo":    "微博",
 	"youtube":  "YouTube",

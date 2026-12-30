@@ -25,7 +25,7 @@ confidence: high
 ### 执行链路
 
 1. 从输入字符串中用正则提取 URL（`utils.RegexpMatchUrlFromString`）
-2. 遍历 `videoSourceInfoMapping`，通过 `strings.Contains` 匹配域名到平台 source
+2. `shareURLSource` 解析 HTTP(S) 主机名，按 `videoSourceInfoMapping` 中最长的匹配域名（主域或子域）选择平台 source
 3. 获取该平台的 `videoShareUrlParser` 实现
 4. 调用 `parseShareUrl(shareUrl)` 执行平台特定解析
 5. 返回 `VideoParseInfo`（包含作者、标题、视频地址、封面、图集等）
@@ -37,7 +37,7 @@ confidence: high
 | `utils.RegexpMatchUrlFromString` | 正则提取 URL | `utils/utils.go:8` |
 | `parser.ParseVideoShareUrl` | 域名匹配 → 平台路由 | `parser/parser.go:23` |
 | `parser.ParseVideoShareUrlByRegexp` | 正则+路由组合入口 | `parser/parser.go:13` |
-| 各平台 `parseShareUrl` | 平台特定解析逻辑 | `parser/douyin.go`、`parser/bilibili.go`、`parser/weibo.go`、`parser/youtube.go`、`parser/twitter.go` |
+| 各平台 `parseShareUrl` | 平台特定解析逻辑 | `parser/douyin.go`、`parser/bilibili.go`、`parser/weibo.go`、`parser/redbook.go`、`parser/tiktok.go`、`parser/youtube.go`、`parser/twitter.go` |
 
 ### 数据流
 
@@ -45,6 +45,13 @@ confidence: high
 - **处理**：URL 提取 → 域名匹配 → HTTP 请求平台页面/接口 → 解析 JSON/HTML
 - **输出**：`VideoParseInfo` 结构体
 - **存储**：无持久化
+
+### 小红书与 TikTok 公开分享页
+
+- URL 提取需保留 TikTok 路径中的 `@` 和小红书查询参数。`parser/share_page.go` 通过平台客户端跟随短链，在原有跳转检查后恢复移动端 UA。
+- 小红书（`redbook`）从 `window.__INITIAL_STATE__` 读取移动端笔记或旧版当前笔记，视频优先 H.265，图集保留 LivePhoto。仅支持分享链接。
+- TikTok（`tiktok`）从 `__UNIVERSAL_DATA_FOR_REHYDRATION__` 的移动或普通作品详情提取视频或图集。数字视频 ID 走同一公开页面路径；有已知 ID 时校验返回作品。
+- 页面受限、无作品或无可用媒体时返回解析失败，不把登录页或单独的视频封面作为成功结果。
 
 ### 抖音详情后备
 

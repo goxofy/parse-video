@@ -1,7 +1,7 @@
 openapi: "3.0.3"
 info:
   title: parse-video API
-  description: 视频解析服务，支持 20+ 中国社交平台去水印解析
+  description: 视频及图集解析服务，支持抖音、哔哩哔哩、微博、小红书、TikTok、YouTube 和 X/Twitter
   version: "1.0.0"
 
 servers:
@@ -29,7 +29,7 @@ paths:
                     example: "1.0.0"
                   platforms:
                     type: integer
-                    example: 23
+                    example: 7
 
   /api/v1/platforms:
     get:
@@ -59,7 +59,7 @@ paths:
         - name: url
           in: query
           required: true
-          description: 视频分享链接或包含链接的分享文案
+          description: 视频或图集的分享链接或分享文案。请对完整参数值进行 URL 编码，保留小红书等平台的分享参数。
           schema:
             type: string
       responses:

@@ -4,7 +4,7 @@
    * [Docker](#docker)
    * [依赖模块](#依赖模块)
 
-Golang 视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Shorts 和 X/Twitter。
+Golang 视频解析工具，支持抖音、哔哩哔哩、微博、小红书、TikTok、YouTube 和 X/Twitter。
 > ps: 使用时, 请尽量使用app分享链接, 电脑网页版未做测试.
 
 # 其他语言版本
@@ -14,15 +14,21 @@ Golang 视频解析工具，支持抖音、哔哩哔哩、微博、YouTube Short
 
 # 支持平台
 
-当前仅支持以下 5 个平台：
+各平台的解析方式如下：
 
 | 平台 | 分享链接 | 视频 ID |
 |---|---:|---:|
 | 抖音 | ✔ | ✔ |
 | 哔哩哔哩 | ✔ | — |
 | 微博 | ✔ | ✔ |
+| 小红书（`redbook`） | ✔ | — |
+| TikTok（`tiktok`） | ✔ | ✔ |
 | YouTube（普通视频、Shorts） | ✔ | ✔ |
 | X/Twitter | ✔ | ✔ |
+
+小红书支持公开的视频笔记、图集和 LivePhoto。请直接粘贴 App 的分享文案、`xhslink.com` / `xhslink.cn` 短链或完整的 `xiaohongshu.com` 笔记链接。保留 `xsec_token` 等分享参数；链接过期时，请在 App 内重新分享。
+
+TikTok 支持 `www.tiktok.com/@用户名/video/数字ID`、`/photo/` 图集、`vm.tiktok.com`、`vt.tiktok.com` 和 `www.tiktok.com/t/` 短链。视频也可通过 `go run . id --source tiktok "数字ID"` 解析。两个平台都依赖公开页面返回的媒体地址，需要登录或受地区限制的作品可能无法解析。
 
 YouTube 支持 `youtube.com/watch?v=...`、`youtube.com/shorts/...`、`youtu.be/...` 和视频 ID。普通视频和 Shorts 的播放地址由上游签发且有时效，解析和播放最好使用同一网络出口。
 
